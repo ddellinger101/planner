@@ -61,7 +61,7 @@ export default function WeekWeight({ week, today }: { week: Period; today: strin
                         {entries.isPending ? 'Loading…' : 'Nothing logged yet.'}
                     </span>
                 )}
-                <Link className="small fw-bold" to="/weight">
+                <Link className="small fw-bold" to="/reports/weight">
                     {latest ? 'Chart and history' : 'Log your weight'}
                 </Link>
             </div>

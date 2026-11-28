@@ -170,6 +170,18 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
 - The weight chart is hand-drawn SVG (`WeightChart.tsx`), sized to its container. Its line
   color is the `--chart-line` token, which was checked with the dataviz palette validator on
   both themes; re-run it if the color changes. Goals are drawn as neutral levels, not series.
+- Reports (`/reports`, tabs Routines, Workouts and Weight) are personal. The server returns the raw
+  record (`ReportController`) and `resources/js/lib/reports.ts` does the arithmetic. A **full day**
+  has every habit and routine task done; whether it asks for habits with a weekly target is a
+  setting (`users.report_settings`, with the weekly targets). Completion weighs those habits by
+  their target. Graphs are hand-drawn SVG in `components/reports/charts.tsx`, one series each.
+- The exercise catalog is Free Exercise DB (public domain, no key), shipped in `database/data`,
+  imported by a migration and refreshed monthly by `ExerciseCatalog`; photos load from jsDelivr.
+  Custom exercises are rows with a `household_id`. Catalog rows are never deleted: history uses them.
+- Workouts are personal and one is under way at a time. Starting one copies the last finished
+  sets of each exercise, whichever routine they were in, plus any increase chosen
+  (`WorkoutHistory`). A session saves as a whole; unsaved changes stay in localStorage until the
+  server has them. Finishing drops sets that weren't checked off.
 - An important date that repeats yearly is stored once; the API returns it with `occurs_on`
   for each year in the range asked for.
 - Goal counts for the Quarter and Year views come from `/api/items/summary`, cached under the

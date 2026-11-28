@@ -15,7 +15,7 @@ import { RoutineGrid, WeekMeals } from '@/components/period/WeekExtras';
 import WeekStrip from '@/components/period/WeekStrip';
 import WeekWeight from '@/components/period/WeekWeight';
 import { MonthHabits } from '@/pages/RoutinesPage';
-import { YearWeight } from '@/pages/WeightPage';
+import { YearWeight } from '@/components/reports/WeightReports';
 import { useItemEditor } from '@/context/ItemEditorContext';
 import { useReview } from '@/context/PlannerContexts';
 import { usePersonFilter } from '@/context/PersonFilterContext';

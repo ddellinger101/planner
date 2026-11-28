@@ -12,10 +12,12 @@ import { SCOPES } from './lib/periodLabels';
 import BrainDumpPage from './pages/BrainDumpPage';
 import PeriodPage from './pages/PeriodPage';
 import PlanPage from './pages/PlanPage';
+import ReportsPage from './pages/ReportsPage';
 import RewardsPage from './pages/RewardsPage';
 import RoutinesPage from './pages/RoutinesPage';
 import SignIn, { WelcomeCard } from './pages/SignIn';
-import WeightPage from './pages/WeightPage';
+import WorkoutPage from './pages/WorkoutPage';
+import WorkoutSession from './pages/WorkoutSession';
 import { MorePage, NotFoundPage, SettingsPage } from './pages/SimplePages';
 
 export default function App() {
@@ -72,7 +74,11 @@ export default function App() {
                         <Route path="/plan/:key" element={<PlanPage />} />
                         <Route path="/brain-dump" element={<BrainDumpPage />} />
                         <Route path="/routines" element={<RoutinesPage />} />
-                        <Route path="/weight" element={<WeightPage />} />
+                        <Route path="/workout" element={<WorkoutPage />} />
+                        <Route path="/workout/:id" element={<WorkoutSession />} />
+                        <Route path="/reports/:tab?" element={<ReportsPage />} />
+                        {/* Where Weight lived before it became a report. */}
+                        <Route path="/weight" element={<Navigate to="/reports/weight" replace />} />
                         <Route path="/rewards" element={<RewardsPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
                         <Route path="/more" element={<MorePage />} />

@@ -21,6 +21,7 @@ import Routines from '@/components/day/Routines';
 import Timeline, { useNowMinutes } from '@/components/day/Timeline';
 import WeightEntry from '@/components/day/WeightEntry';
 import EmptyState from '@/components/EmptyState';
+import DayWorkout from '@/components/workout/DayWorkout';
 import PageHeader from '@/components/PageHeader';
 import PeriodNav from '@/components/PeriodNav';
 import { useItemEditor } from '@/context/ItemEditorContext';
@@ -189,6 +190,7 @@ export default function DayPage({ period }: { period: Period }) {
                                     checkHabit.mutate({ id: habit.id, date, done })
                                 }
                             />
+                            <DayWorkout date={date} />
                             <MealPlan date={date} />
                         </div>
                     </div>

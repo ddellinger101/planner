@@ -272,7 +272,7 @@ describe('week', () => {
 
         expect(weight.getByRole('link', { name: 'Chart and history' })).toHaveAttribute(
             'href',
-            '/weight',
+            '/reports/weight',
         );
         // Your own weight, whatever view is chosen: no person is asked for.
         expect(calls.find((call) => call.path === '/api/weight')?.query.has('person')).toBe(false);
@@ -288,7 +288,7 @@ describe('week', () => {
         expect(weight.getByText(/No weight goals set/)).toBeInTheDocument();
         expect(weight.getByRole('link', { name: 'Log your weight' })).toHaveAttribute(
             'href',
-            '/weight',
+            '/reports/weight',
         );
     });
 

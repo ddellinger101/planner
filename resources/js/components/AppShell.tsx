@@ -2,12 +2,13 @@ import {
     Brain,
     CalendarDays,
     CalendarRange,
+    ChartColumn,
     CircleAlert,
     Columns3,
+    Dumbbell,
     Ellipsis,
     Gift,
     Plus,
-    Scale,
     Settings,
     Sun,
     Sunrise,
@@ -103,7 +104,8 @@ const SCOPE_ICONS: Record<Scope, LucideIcon> = {
 export const MORE_PAGES: { path: string; label: string; icon: LucideIcon }[] = [
     { path: '/brain-dump', label: 'Brain Dump', icon: Brain },
     { path: '/routines', label: 'Routines & Habits', icon: Sunrise },
-    { path: '/weight', label: 'Weight', icon: Scale },
+    { path: '/workout', label: 'Workout', icon: Dumbbell },
+    { path: '/reports', label: 'Reports', icon: ChartColumn },
     { path: '/rewards', label: 'Rewards', icon: Gift },
     { path: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -278,7 +280,7 @@ export default function AppShell() {
                                 to={page.path}
                                 label={page.label}
                                 icon={page.icon}
-                                active={pathname === page.path}
+                                active={`/${section}` === page.path}
                             />
                         ))}
                     </nav>
@@ -320,19 +322,22 @@ export default function AppShell() {
                         </EventEditorProvider>
                     </div>
 
-                    <button
-                        type="button"
-                        className="fab"
-                        aria-label="Quick add"
-                        onClick={() =>
-                            setSheet({
-                                kind: 'create',
-                                defaultPeriod: current ?? todayPeriod('day', user.timezone),
-                            })
-                        }
-                    >
-                        <Plus aria-hidden="true" size={26} />
-                    </button>
+                    {/* Out of the way during a workout, where it would cover the sets. */}
+                    {!pathname.startsWith('/workout/') && (
+                        <button
+                            type="button"
+                            className="fab"
+                            aria-label="Quick add"
+                            onClick={() =>
+                                setSheet({
+                                    kind: 'create',
+                                    defaultPeriod: current ?? todayPeriod('day', user.timezone),
+                                })
+                            }
+                        >
+                            <Plus aria-hidden="true" size={26} />
+                        </button>
+                    )}
 
                     {reviewOpen && (
                         <ReviewSheet
