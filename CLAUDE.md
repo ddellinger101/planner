@@ -172,9 +172,9 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   both themes; re-run it if the color changes. Goals are drawn as neutral levels, not series.
 - Reports (`/reports`, tabs Routines, Workouts and Weight) are personal. The server returns the raw
   record (`ReportController`) and `resources/js/lib/reports.ts` does the arithmetic. A **full day**
-  has every habit and routine task done; whether it asks for habits with a weekly target is a
-  setting (`users.report_settings`, with the weekly targets). Completion weighs those habits by
-  their target. Graphs are hand-drawn SVG in `components/reports/charts.tsx`, one series each.
+  has every habit's circle checked, including habits with a weekly target; routine tasks don't
+  count. One habit's completion can pass 100%; in a group, extra on one never offsets another.
+  Weekly targets are in `users.report_settings`. Graphs are hand-drawn SVG in `components/reports/charts.tsx`, one series each.
 - The exercise catalog is Free Exercise DB (public domain, no key), shipped in `database/data`,
   imported by a migration and refreshed monthly by `ExerciseCatalog`; photos load from jsDelivr.
   Custom exercises are rows with a `household_id`. Catalog rows are never deleted: history uses them.

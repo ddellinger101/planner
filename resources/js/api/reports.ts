@@ -13,7 +13,6 @@ export type ReportHabit = Pick<
 
 export type RoutineReport = {
     habits: ReportHabit[];
-    tasks: { date: string; routine: 'morning' | 'evening'; total: number; done: number }[];
 };
 
 export type ReportSet = {
@@ -38,8 +37,6 @@ export type ReportSettings = {
     /** Days a week every routine should get done. */
     full_days_target: number;
     workouts_target: number;
-    /** Whether a full day asks for habits meant for only some days of the week. */
-    every_habit: boolean;
 };
 
 const range = (from: string | null, to: string) => `${from ? `from=${from}&` : ''}to=${to}`;
@@ -50,8 +47,6 @@ export function useRoutineReport(from: string | null, to: string) {
         queryKey: ['habits', 'report', from, to],
         queryFn: () => api<RoutineReport>(`/api/reports/routines?${range(from, to)}`),
         placeholderData: (previous) => previous,
-        // Routine tasks change elsewhere without touching this key.
-        refetchOnMount: 'always',
     });
 }
 

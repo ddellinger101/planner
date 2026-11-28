@@ -76,7 +76,7 @@ export default function RoutineReports() {
         return <p className="text-soft">Loading…</p>;
     }
 
-    if (report.data.habits.length === 0 && report.data.tasks.length === 0) {
+    if (report.data.habits.length === 0) {
         return (
             <EmptyState icon={Sunrise} title="No routines to report on yet">
                 Add habits under <Link to="/routines">Routines &amp; Habits</Link>, check them off,
@@ -85,7 +85,7 @@ export default function RoutineReports() {
         );
     }
 
-    const { full_days_target: target, every_habit: everyHabit } = settings.data;
+    const target = settings.data.full_days_target;
     const first = routinesStart(report.data, today);
     const since = from && from > first ? from : first;
     const habit =
@@ -94,7 +94,7 @@ export default function RoutineReports() {
             : undefined;
     // A habit that isn't in the new range falls back to everything.
     const scope: RoutineScope = typeof chosen === 'number' && !habit ? 'all' : chosen;
-    const days = routineDays(report.data, since, today, scope, everyHabit);
+    const days = routineDays(report.data, since, today, scope);
     const fullDays = days.filter(isFull).length;
     const weeks = weeksOnTarget(
         days.map((day) => ({ date: day.date, hit: isFull(day) })),
@@ -117,12 +117,12 @@ export default function RoutineReports() {
     const compare = [
         ...ROUTINES.map(({ key, label }) => ({
             label,
-            value: completion(routineDays(report.data, since, today, key, everyHabit), today),
+            value: completion(routineDays(report.data, since, today, key), today),
         })).filter((row) => row.value !== null),
     ];
     const habits = report.data.habits.map((one) => ({
         label: one.title,
-        value: completion(routineDays(report.data, since, today, one.id, true), today),
+        value: completion(routineDays(report.data, since, today, one.id), today),
     }));
 
     return (
@@ -156,7 +156,13 @@ export default function RoutineReports() {
                 <Stat
                     label="This week"
                     value={`${weeks.current} of ${weekTarget}`}
-                    note={weeks.current >= weekTarget ? 'Target reached' : `${noun}s`}
+                    note={
+                        weeks.current > weekTarget
+                            ? `${weeks.current - weekTarget} above target`
+                            : weeks.current === weekTarget
+                              ? 'Target reached'
+                              : `${noun}s`
+                    }
                 />
                 <Stat
                     label="Weeks on target"
@@ -171,6 +177,11 @@ export default function RoutineReports() {
                     label="Streak"
                     value={plural(weeks.streak, 'week')}
                     note="on target in a row"
+                />
+                <Stat
+                    label="Above target"
+                    value={plural(weeks.above, 'week')}
+                    note="more than the minimum"
                 />
                 <Stat label={nouns} value={String(fullDays)} note={`of ${days.length} days`} />
                 <Stat label="Completion" value={overall === null ? '—' : percent(overall)} />
@@ -211,6 +222,7 @@ export default function RoutineReports() {
                         name={name}
                         format={format}
                         whole={measure === 'full'}
+                        percent={measure === 'percent'}
                         max={
                             measure === 'percent'
                                 ? 100
@@ -294,20 +306,10 @@ export default function RoutineReports() {
                         </select>
                         {target === 1 ? 'day' : 'days'} a week
                     </label>
-                    <label>
-                        <input
-                            type="checkbox"
-                            checked={!everyHabit}
-                            onChange={(event) =>
-                                save.mutate({ every_habit: !event.target.checked })
-                            }
-                        />
-                        A full day only needs the every-day habits
-                    </label>
                 </div>
                 <p className="text-soft small mb-0">
-                    A full day is one where every habit and routine task was checked off. Routine
-                    tasks you move to another day count on the day they moved to.
+                    A full day is one where every circle in your routines was checked off. Going
+                    past a habit’s own weekly target shows as more than 100%.
                 </p>
                 {save.isError && (
                     <p className="small mb-0" role="alert" style={{ color: 'var(--danger)' }}>

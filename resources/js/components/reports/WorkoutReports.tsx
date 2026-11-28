@@ -190,12 +190,16 @@ export default function WorkoutReports() {
                         <Stat
                             label="This week"
                             value={`${weeks.current} of ${target}`}
-                            note="workout days"
+                            note={
+                                weeks.current > target
+                                    ? `${weeks.current - target} above target`
+                                    : 'workout days'
+                            }
                         />
                         <Stat
                             label="Weeks on target"
                             value={weeks.total ? `${weeks.met} of ${weeks.total}` : '—'}
-                            note={weeks.streak > 1 ? `${weeks.streak} in a row` : undefined}
+                            note={weeks.above > 0 ? `${weeks.above} above target` : undefined}
                         />
                     </>
                 ) : (

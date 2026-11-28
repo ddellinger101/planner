@@ -234,7 +234,6 @@ describe('reports', () => {
                 done: [today],
             },
         ],
-        tasks: [],
     };
 
     it('shows full days against the target, in every view', async () => {
@@ -242,7 +241,7 @@ describe('reports', () => {
             ...signedIn(),
             'GET /api/reports/routines': { body: routines },
             'PATCH /api/reports/settings': {
-                body: { full_days_target: 5, workouts_target: 4, every_habit: true },
+                body: { full_days_target: 5, workouts_target: 4 },
             },
         });
 

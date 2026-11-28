@@ -164,80 +164,117 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 /** What a routine graph is about: everything, one routine, or one habit. */
 export type RoutineScope = 'all' | 'morning' | 'evening' | 'anytime' | number;
 
-/** How much of a day's routine there was to do, and how much got done. */
+/** The circles a day had to check off, and which of them were. */
 export type DayRecord = {
     date: string;
     due: number;
     done: number;
-    /** Like `due`, but a habit meant for three days a week is only three sevenths due. */
-    expected: number;
+    habits: { id: number; target: number; done: boolean }[];
 };
 
+/** A full day: every circle checked, however many times a week each is meant. */
 export const isFull = (day: DayRecord) => day.due > 0 && day.done === day.due;
 
 /** The first day there is anything to report. */
-export function routinesStart(report: RoutineReport, today: string): string {
-    return [
-        ...report.habits.map((habit) => habit.active_from),
-        ...report.tasks.map((task) => task.date),
-    ].reduce((first, date) => (date < first ? date : first), today);
-}
+export const routinesStart = (report: RoutineReport, today: string): string =>
+    report.habits.reduce(
+        (first, habit) => (habit.active_from < first ? habit.active_from : first),
+        today,
+    );
 
-/**
- * Each day's tally. `everyHabit` decides whether a day asks for habits that
- * are only meant to happen a few times a week; a graph of one habit always
- * counts it.
- */
 export function routineDays(
     report: RoutineReport,
     from: string,
     to: string,
     scope: RoutineScope,
-    everyHabit: boolean,
 ): DayRecord[] {
-    const habits = report.habits
+    const chosen = report.habits
         .filter((habit) =>
             typeof scope === 'number'
                 ? habit.id === scope
-                : (scope === 'all' || habit.routine === scope) &&
-                  (everyHabit || habit.target_per_week >= 7),
+                : scope === 'all' || habit.routine === scope,
         )
         .map((habit) => ({ ...habit, done: new Set(habit.done) }));
-    const tasks = new Map<string, { due: number; done: number }>();
-
-    for (const task of report.tasks) {
-        if (scope === 'all' || task.routine === scope) {
-            const day = tasks.get(task.date) ?? { due: 0, done: 0 };
-            tasks.set(task.date, { due: day.due + task.total, done: day.done + task.done });
-        }
-    }
 
     return daysBetween(from, to).map((date) => {
-        const active = habits.filter(
-            (habit) => habit.active_from <= date && (!habit.active_to || habit.active_to >= date),
-        );
-        const { due, done } = tasks.get(date) ?? { due: 0, done: 0 };
+        const habits = chosen
+            .filter(
+                (habit) =>
+                    habit.active_from <= date && (!habit.active_to || habit.active_to >= date),
+            )
+            .map(({ id, target_per_week, done }) => ({
+                id,
+                target: Math.min(7, target_per_week),
+                done: done.has(date),
+            }));
 
         return {
             date,
-            due: due + active.length,
-            expected: due + sum(active.map((habit) => Math.min(7, habit.target_per_week) / 7)),
-            done: done + active.filter((habit) => habit.done.has(date)).length,
+            due: habits.length,
+            done: habits.filter((habit) => habit.done).length,
+            habits,
         };
     });
 }
 
+/** Today counts only once it is full, so a day still under way doesn't read as a bad one. */
+const settled = (days: DayRecord[], today: string) =>
+    days.filter((day) => day.date !== today || isFull(day));
+
+/** Percent of the circles that were checked, whatever each habit's target. */
+export function share(days: DayRecord[], today: string): number | null {
+    const counted = settled(days, today);
+    const due = sum(counted.map((day) => day.due));
+
+    return due === 0 ? null : Math.round((sum(counted.map((day) => day.done)) / due) * 100);
+}
+
 /**
- * Percent of what was expected that got done. Today counts only once it is
- * full, so a day still under way doesn't read as a bad one.
+ * Percent of what each habit's target asks for. One habit can go over 100:
+ * five times on a target of four is 125. Among several, going over on one
+ * never makes up for missing another.
  */
 export function completion(days: DayRecord[], today: string): number | null {
-    const counted = days.filter((day) => day.date !== today || isFull(day));
-    const expected = sum(counted.map((day) => day.expected));
+    const thisWeek = mondayOf(today);
+    const totals = new Map<number, { done: number; expected: number }>();
+    const current = new Map<number, { done: number; expected: number; target: number }>();
 
-    return expected === 0
-        ? null
-        : Math.min(100, Math.round((sum(counted.map((day) => day.done)) / expected) * 100));
+    for (const day of settled(days, today)) {
+        for (const { id, target, done } of day.habits) {
+            const into =
+                day.date >= thisWeek
+                    ? (current.get(id) ?? { done: 0, expected: 0, target })
+                    : (totals.get(id) ?? { done: 0, expected: 0 });
+
+            into.done += done ? 1 : 0;
+            into.expected += target / 7;
+
+            if (day.date >= thisWeek) {
+                current.set(id, { ...into, target });
+            } else {
+                totals.set(id, into);
+            }
+        }
+    }
+
+    // Doing a week's share early isn't going over: that takes passing the target itself.
+    for (const [id, { done, expected, target }] of current) {
+        const total = totals.get(id) ?? { done: 0, expected: 0 };
+        totals.set(id, {
+            done: total.done + done,
+            expected: total.expected + Math.max(expected, Math.min(done, target)),
+        });
+    }
+
+    const habits = [...totals.values()];
+    const expected = sum(habits.map((habit) => habit.expected));
+    const done = sum(
+        habits.map((habit) =>
+            habits.length === 1 ? habit.done : Math.min(habit.done, habit.expected),
+        ),
+    );
+
+    return expected === 0 ? null : Math.round((done / expected) * 100);
 }
 
 export function routinePoints(
@@ -254,7 +291,8 @@ export function routinePoints(
         const due = rows.some((day) => day.due > 0);
 
         if (measure === 'percent') {
-            return toPoint(bucket, completion(rows, today));
+            // A single day has no weekly target to be measured against.
+            return toPoint(bucket, (grain === 'day' ? share : completion)(rows, today));
         }
 
         return toPoint(bucket, due ? rows.filter(isFull).length : null);
@@ -293,6 +331,7 @@ export function weeksOnTarget(
 
     return {
         met: decided.filter(([, count]) => count >= target).length,
+        above: decided.filter(([, count]) => count > target).length,
         total: decided.length,
         streak,
         current: counts.get(thisWeek) ?? 0,
@@ -303,7 +342,7 @@ export function weeksOnTarget(
 export function weekdayCompletion(days: DayRecord[], today: string) {
     return WEEKDAYS.map((label, index) => ({
         label,
-        value: completion(
+        value: share(
             days.filter((day) => weekdayOf(day.date) === index),
             today,
         ),

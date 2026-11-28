@@ -147,10 +147,10 @@ export const signedIn = (items: Item[] = []): Record<string, Handler> => ({
     'GET /api/notifications': { body: notificationsOff },
     'GET /api/workouts': { body: { active: null, recent: [] } },
     'GET /api/workout-routines': { body: [] },
-    'GET /api/reports/routines': { body: { habits: [], tasks: [] } },
+    'GET /api/reports/routines': { body: { habits: [] } },
     'GET /api/reports/workouts': { body: [] },
     'GET /api/reports/settings': {
-        body: { full_days_target: 3, workouts_target: 4, every_habit: true },
+        body: { full_days_target: 3, workouts_target: 4 },
     },
     'GET /api/brain-dump': { body: { items: [], assigned_this_week: 0 } },
 });

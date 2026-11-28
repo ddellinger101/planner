@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\ItemStatus;
-use App\Enums\Scope;
 use App\Http\Controllers\Controller;
 use App\Models\Habit;
-use App\Models\Item;
 use App\Models\Workout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,9 +15,9 @@ use Illuminate\Http\Request;
  */
 class ReportController extends Controller
 {
-    private const SETTINGS = ['full_days_target' => 3, 'workouts_target' => 4, 'every_habit' => true];
+    private const SETTINGS = ['full_days_target' => 3, 'workouts_target' => 4];
 
-    /** Every habit with the days it was done, and each day's routine tasks. */
+    /** Every habit with the days it was done. */
     public function routines(Request $request): JsonResponse
     {
         [$from, $to] = $this->range($request);
@@ -44,25 +41,7 @@ class ReportController extends Controller
                 'done' => $habit->checks->map(fn ($check) => $check->date->toDateString()),
             ]);
 
-        $tasks = Item::where('scope', Scope::Day)
-            ->whereNotNull('routine')
-            ->where('status', '!=', ItemStatus::Dropped)
-            ->where(fn ($q) => $q->whereNull('assignee_user_id')->orWhere('assignee_user_id', $user->id))
-            ->when($from, fn ($q) => $q->whereDate('due_date', '>=', $from))
-            ->whereDate('due_date', '<=', $to)
-            ->groupBy('due_date', 'routine')
-            ->orderBy('due_date')
-            ->selectRaw('due_date, routine, count(*) as total, sum(case when status = ? then 1 else 0 end) as done', [ItemStatus::Done->value])
-            ->toBase()
-            ->get()
-            ->map(fn ($row) => [
-                'date' => substr($row->due_date, 0, 10),
-                'routine' => $row->routine,
-                'total' => (int) $row->total,
-                'done' => (int) $row->done,
-            ]);
-
-        return response()->json(['habits' => $habits, 'tasks' => $tasks]);
+        return response()->json(['habits' => $habits]);
     }
 
     /** Every finished workout, with the sets done in it. */
@@ -103,7 +82,6 @@ class ReportController extends Controller
         $changes = $request->validate([
             'full_days_target' => ['integer', 'between:1,7'],
             'workouts_target' => ['integer', 'between:1,14'],
-            'every_habit' => ['boolean'],
         ]);
         $user = $request->user();
         $user->report_settings = [...($user->report_settings ?? []), ...$changes];

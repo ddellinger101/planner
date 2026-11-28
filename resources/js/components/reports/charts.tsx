@@ -47,7 +47,9 @@ type TrendProps = {
     format: (value: number) => string;
     /** A level to reach, drawn across the graph. */
     target?: { value: number; label: string };
-    /** The top of the axis, when it is known (100 for percentages). */
+    /** Values are percentages. */
+    percent?: boolean;
+    /** The top of the axis, unless a value goes past it, when it is known (100 for percentages). */
     max?: number;
     /** Lines can start the axis near the data; bars always start at zero. */
     zero?: boolean;
@@ -63,6 +65,7 @@ export function TrendChart({
     format,
     target,
     max,
+    percent = false,
     zero = true,
     whole = false,
 }: TrendProps) {
@@ -81,7 +84,7 @@ export function TrendChart({
     const all = target ? [...values, target.value] : values;
     const fromZero = kind === 'bar' || zero;
     const low = fromZero ? Math.min(0, ...all) : Math.min(...all);
-    const high = max ?? (fromZero ? Math.max(0, ...all) : Math.max(...all));
+    const high = Math.max(...all, ...(fromZero ? [0] : []), ...(max === undefined ? [] : [max]));
     const ticks = ticksFor(low, high === low ? low + 1 : high, whole);
     const bottom = ticks[0];
     const top = ticks.at(-1)!;
@@ -165,7 +168,7 @@ export function TrendChart({
                             dominantBaseline="central"
                         >
                             {compact(tick)}
-                            {max === 100 && '%'}
+                            {percent && '%'}
                         </text>
                     </g>
                 ))}
@@ -281,7 +284,8 @@ export function BarList({
     max?: number;
     name: string;
 }) {
-    const top = max ?? Math.max(1, ...rows.map((row) => row.value ?? 0));
+    // The scale stretches for a value that goes past its usual top.
+    const top = Math.max(max ?? 1, ...rows.map((row) => row.value ?? 0));
 
     if (rows.every((row) => row.value === null)) {
         return (
