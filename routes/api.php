@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\BrainDumpController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\ExerciseController;
 use App\Http\Controllers\Api\GoogleController;
 use App\Http\Controllers\Api\HabitController;
 use App\Http\Controllers\Api\ImportantDateController;
@@ -10,9 +11,12 @@ use App\Http\Controllers\Api\JournalController;
 use App\Http\Controllers\Api\MealController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\RewardController;
 use App\Http\Controllers\Api\WeightController;
+use App\Http\Controllers\Api\WorkoutController;
+use App\Http\Controllers\Api\WorkoutRoutineController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -72,4 +76,19 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('rewards', RewardController::class)->except('show');
     Route::post('/rewards/{reward}/claim', [RewardController::class, 'claim']);
+
+    Route::get('/exercises', [ExerciseController::class, 'index']);
+    Route::post('/exercises', [ExerciseController::class, 'store']);
+    Route::get('/exercises/suggest', [ExerciseController::class, 'suggest']);
+    Route::get('/exercises/{exercise}/alternatives', [ExerciseController::class, 'alternatives'])->whereNumber('exercise');
+    Route::apiResource('workout-routines', WorkoutRoutineController::class)
+        ->except('show')
+        ->parameters(['workout-routines' => 'routine'])
+        ->whereNumber('routine');
+    Route::apiResource('workouts', WorkoutController::class)->whereNumber('workout');
+
+    Route::get('/reports/routines', [ReportController::class, 'routines']);
+    Route::get('/reports/workouts', [ReportController::class, 'workouts']);
+    Route::get('/reports/settings', [ReportController::class, 'settings']);
+    Route::patch('/reports/settings', [ReportController::class, 'updateSettings']);
 });

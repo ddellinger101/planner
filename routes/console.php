@@ -2,6 +2,7 @@
 
 use App\Jobs\SyncGoogleAccount;
 use App\Models\GoogleAccount;
+use App\Services\ExerciseCatalog;
 use App\Services\Push\ReminderPlanner;
 use App\Services\RecurrenceService;
 use App\Services\RewardEvaluator;
@@ -36,6 +37,11 @@ Schedule::call(fn () => GoogleAccount::whereNotNull('refresh_token')->where('nee
 Schedule::call(fn (ReminderPlanner $reminders) => $reminders->run())
     ->name('push:reminders')
     ->everyMinute();
+
+// Pick up exercises added to the public catalog, or corrected in it.
+Schedule::call(fn (ExerciseCatalog $catalog) => $catalog->refresh())
+    ->name('exercises:refresh')
+    ->monthlyOn(1, '05:00');
 
 // Prints a new pair of keys for signing push notifications, to paste into .env.
 Artisan::command('push:keys', function () {

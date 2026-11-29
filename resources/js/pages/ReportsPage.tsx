@@ -1,0 +1,41 @@
+import { Link, Navigate, useParams } from 'react-router';
+import PageHeader from '@/components/PageHeader';
+import RoutineReports from '@/components/reports/RoutineReports';
+import WorkoutReports from '@/components/reports/WorkoutReports';
+import WeightReports from '@/components/reports/WeightReports';
+
+const TABS = [
+    { key: 'routines', label: 'Routines', Report: RoutineReports },
+    { key: 'workouts', label: 'Workouts', Report: WorkoutReports },
+    { key: 'weight', label: 'Weight', Report: WeightReports },
+];
+
+/** Reports are personal: they only ever show the signed-in person's own record. */
+export default function ReportsPage() {
+    const { tab: key = 'routines' } = useParams();
+    const tab = TABS.find((candidate) => candidate.key === key);
+
+    if (!tab) {
+        return <Navigate to="/reports" replace />;
+    }
+
+    return (
+        <>
+            <PageHeader showPersonFilter={false}>Reports</PageHeader>
+            <main className="container-fluid page-body">
+                <nav className="report-tabs" aria-label="Reports">
+                    {TABS.map((one) => (
+                        <Link
+                            key={one.key}
+                            to={`/reports/${one.key}`}
+                            aria-current={one === tab ? 'page' : undefined}
+                        >
+                            {one.label}
+                        </Link>
+                    ))}
+                </nav>
+                <tab.Report />
+            </main>
+        </>
+    );
+}

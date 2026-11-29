@@ -362,7 +362,8 @@ describe('the app shell', () => {
         expect(links).toEqual([
             ['Quarter', '/quarter'],
             ['Year', '/year'],
-            ['Weight', '/weight'],
+            ['Workout', '/workout'],
+            ['Reports', '/reports'],
             ['Rewards', '/rewards'],
             ['Settings', '/settings'],
         ]);

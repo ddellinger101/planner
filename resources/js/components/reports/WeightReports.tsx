@@ -8,36 +8,42 @@ import {
     type WeightEntry,
     type WeightGoal,
 } from '@/api/weight';
-import PageHeader from '@/components/PageHeader';
 import WeightChart from '@/components/weight/WeightChart';
 import { parsePeriod, periodContains, type Period } from '@/lib/period';
 import { periodName } from '@/lib/periodLabels';
+import { changes, rangeStart, RANGES, weightAverages, type Grain } from '@/lib/reports';
+import { useRemembered } from '@/lib/useRemembered';
 import { useToday } from '@/lib/useCurrentPeriod';
+import { PointTable, TrendChart } from './charts';
+import { RangePicker, Segmented, Stat } from './controls';
 
-const RANGES = [
-    { key: '1M', days: 30, label: 'Last month' },
-    { key: '3M', days: 91, label: 'Last 3 months' },
-    { key: '6M', days: 182, label: 'Last 6 months' },
-    { key: '1Y', days: 365, label: 'Last year' },
-    { key: 'All', days: null, label: 'All time' },
+const VIEWS = [
+    { key: 'line', label: 'Every weigh-in' },
+    { key: 'average', label: 'Average' },
+    { key: 'change', label: 'Change' },
+    { key: 'table', label: 'Table' },
 ] as const;
-
-type RangeKey = (typeof RANGES)[number]['key'];
-
-const daysBefore = (ymd: string, days: number) =>
-    new Date(Date.parse(`${ymd}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
 
 const format = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 
 const signed = (value: number) =>
     `${value > 0 ? '+' : value < 0 ? '−' : ''}${format(Math.abs(value))}`;
 
-/** Weight is personal: this page only ever shows the signed-in person's own. */
-export default function WeightPage() {
+/** Weight is personal: this only ever shows the signed-in person’s own. */
+export default function WeightReports() {
     const today = useToday();
-    const [range, setRange] = useState<RangeKey>('3M');
-    const days = RANGES.find((entry) => entry.key === range)!.days;
-    const from = days === null ? null : daysBefore(today, days);
+    const [range, setRange] = useRemembered(
+        'reports.weight.range',
+        RANGES.map(({ key }) => key),
+        '3M',
+    );
+    const [view, setView] = useRemembered(
+        'reports.weight.view',
+        VIEWS.map(({ key }) => key),
+        'line',
+    );
+    const [grain, setGrain] = useState<Grain>('week');
+    const from = rangeStart(range, today);
     const entries = useWeightEntries(from, today);
     const goals = useWeightGoals();
     const list = entries.data ?? [];
@@ -54,84 +60,103 @@ export default function WeightPage() {
         )
         .find(Boolean);
 
+    const since = from && first && from > first.date ? from : (first?.date ?? today);
+    const averages = weightAverages(list, grain, since, today);
+    const pounds = (value: number) => `${format(value)} lb`;
+
     return (
         <>
-            <PageHeader showPersonFilter={false}>Weight</PageHeader>
-            <main className="container-fluid page-body">
-                <div className="row g-3">
-                    <div className="col-12 col-xl-4 order-xl-2">
-                        <LogForm today={today} />
+            <div className="row g-3">
+                <div className="col-12 col-xl-4 order-xl-2">
+                    <LogForm today={today} />
+                </div>
+
+                <div className="col-12 col-xl-8 order-xl-1">
+                    <div className="report-controls">
+                        <RangePicker value={range} onChange={setRange} />
                     </div>
 
-                    <div className="col-12 col-xl-8 order-xl-1">
-                        <div className="segmented mb-3" role="group" aria-label="Time range">
-                            {RANGES.map((entry) => (
-                                <button
-                                    key={entry.key}
-                                    type="button"
-                                    aria-pressed={range === entry.key}
-                                    aria-label={entry.label}
-                                    onClick={() => setRange(entry.key)}
-                                >
-                                    {entry.key}
-                                </button>
-                            ))}
-                        </div>
+                    <div className="stat-tiles">
+                        <Stat label="Latest" value={latest ? `${format(latest.weight)} lb` : '—'} />
+                        <Stat
+                            label="Change in this range"
+                            value={
+                                latest && first && latest !== first
+                                    ? `${signed(latest.weight - first.weight)} lb`
+                                    : '—'
+                            }
+                        />
+                        <Stat
+                            label={currentGoal ? `To ${currentGoal.scope} goal` : 'To goal'}
+                            value={
+                                currentGoal && latest
+                                    ? `${signed(currentGoal.target_weight - latest.weight)} lb`
+                                    : '—'
+                            }
+                            note={
+                                currentGoal
+                                    ? `Goal ${format(currentGoal.target_weight)} lb`
+                                    : 'No goal set'
+                            }
+                        />
+                    </div>
 
-                        <div className="stat-tiles">
-                            <Stat
-                                label="Latest"
-                                value={latest ? `${format(latest.weight)} lb` : '—'}
+                    <section className="planner-card p-3 mt-3" aria-label="Weight over time">
+                        <div className="report-controls">
+                            <Segmented
+                                label="View"
+                                options={VIEWS}
+                                value={view}
+                                onChange={setView}
                             />
-                            <Stat
-                                label="Change in this range"
-                                value={
-                                    latest && first && latest !== first
-                                        ? `${signed(latest.weight - first.weight)} lb`
-                                        : '—'
-                                }
-                            />
-                            <Stat
-                                label={currentGoal ? `To ${currentGoal.scope} goal` : 'To goal'}
-                                value={
-                                    currentGoal && latest
-                                        ? `${signed(currentGoal.target_weight - latest.weight)} lb`
-                                        : '—'
-                                }
-                                note={
-                                    currentGoal
-                                        ? `Goal ${format(currentGoal.target_weight)} lb`
-                                        : 'No goal set'
-                                }
-                            />
+                            {view !== 'line' && (
+                                <Segmented
+                                    label="Group by"
+                                    options={[
+                                        { key: 'week', label: 'Week' },
+                                        { key: 'month', label: 'Month' },
+                                    ]}
+                                    value={grain}
+                                    onChange={setGrain}
+                                />
+                            )}
                         </div>
-
-                        <section className="planner-card p-3 mt-3" aria-label="Weight over time">
+                        {view === 'line' && (
                             <WeightChart
                                 entries={list}
                                 goals={goals.data ?? []}
                                 from={from ?? first?.date ?? today}
                                 to={today}
                             />
-                        </section>
-                    </div>
-
-                    <div className="col-12 order-xl-3">
-                        <History entries={list} />
-                    </div>
+                        )}
+                        {view === 'average' && (
+                            <TrendChart
+                                points={averages}
+                                kind="line"
+                                name="Average weight"
+                                format={pounds}
+                                zero={false}
+                            />
+                        )}
+                        {view === 'change' && (
+                            <TrendChart
+                                points={changes(averages)}
+                                kind="bar"
+                                name="Change in average weight"
+                                format={(value) => `${signed(value)} lb`}
+                            />
+                        )}
+                        {view === 'table' && (
+                            <PointTable points={averages} format={pounds} name="Average" />
+                        )}
+                    </section>
                 </div>
-            </main>
-        </>
-    );
-}
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
-    return (
-        <div className="planner-card stat-tile">
-            <span className="stat-label">{label}</span>
-            <span className="stat-value">{value}</span>
-            {note && <span className="stat-note">{note}</span>}
-        </div>
+                <div className="col-12 order-xl-3">
+                    <History entries={list} />
+                </div>
+            </div>
+        </>
     );
 }
 
