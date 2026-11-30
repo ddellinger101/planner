@@ -19,7 +19,7 @@ type Props = {
     members: Member[];
     /** What one entry is called on this page: "task" or "goal". */
     noun: string;
-    /** Extra content under the heading, such as the Health box's weight entry. */
+    /** Extra content under the heading, such as the Personal box's weight goal. */
     children?: ReactNode;
     onAdd: (title: string) => void;
     onChange: (item: Item, changes: ItemChanges) => void;

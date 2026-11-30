@@ -87,7 +87,7 @@ export default function ItemSheet({ target, onClose, onMakeEvent }: Props) {
     const isDay = period.scope === 'day';
     const selectedCategory = categoryId ?? categories.data?.at(-1)?.id ?? null;
     // Day tasks default to whoever adds them, goals to both people.
-    // A new day task, or anything in Health, belongs to whoever's planner is on screen,
+    // A new day task, or anything in Personal, belongs to whoever's planner is on screen,
     // or else to its maker. Other goals start out belonging to both.
     const isHealth =
         categories.data?.find((category) => category.id === categoryId)?.slug === 'health';

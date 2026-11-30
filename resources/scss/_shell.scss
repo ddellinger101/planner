@@ -110,13 +110,15 @@
     line-height: 1.1;
     color: var(--ink-soft);
     text-align: center;
+    background: none;
+    border: 0;
     border-radius: 0.7rem;
 
     .rail & {
         flex: 0 0 auto;
     }
 
-    // One line each in the bar, so the icons stay level: "Brain Dump" only just fits.
+    // One line each in the bar, so the icons stay level.
     .bottom-nav & {
         white-space: nowrap;
     }

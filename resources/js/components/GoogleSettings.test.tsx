@@ -188,7 +188,7 @@ describe('what arrives from Google', () => {
         const today = todayPeriod('day', 'America/New_York');
         const fromGoogle = {
             id: 7,
-            bucket: 'other',
+            bucket: 'could_do',
             title: 'Renew passport',
             notes: null,
             from_google: true,

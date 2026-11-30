@@ -166,7 +166,7 @@ describe('the person filter', () => {
 
         renderApp('/day/2027-01-04');
         await userEvent.type(
-            await screen.findByRole('textbox', { name: 'Add a Health task' }),
+            await screen.findByRole('textbox', { name: 'Add a Personal task' }),
             'Yoga{Enter}',
         );
 
@@ -217,7 +217,7 @@ describe('the person filter', () => {
         );
     });
 
-    it('gives a Health goal to that person, since health is personal', async () => {
+    it('gives a Personal goal to that person, since health is personal', async () => {
         window.localStorage.setItem('planner.person', '2');
         const { calls } = mockApi({
             ...signedIn(),
@@ -226,7 +226,7 @@ describe('the person filter', () => {
 
         renderApp('/month/2027-01');
         await userEvent.type(
-            await screen.findByRole('textbox', { name: 'Add a Health goal' }),
+            await screen.findByRole('textbox', { name: 'Add a Personal goal' }),
             'Run a 5k{Enter}',
         );
 
@@ -266,7 +266,7 @@ describe('the person filter', () => {
         });
 
         renderApp('/day/2027-01-04');
-        const health = within(await region('Health'));
+        const health = within(await region('Personal'));
         const events = within(await region('Events'));
 
         // Default: no initials.

@@ -3,6 +3,7 @@ import {
     CalendarDays,
     CalendarRange,
     ChartColumn,
+    ChevronUp,
     CircleAlert,
     Columns3,
     Dumbbell,
@@ -24,6 +25,7 @@ import type { Item } from '@/api/items';
 import { usePendingReviews } from '@/api/review';
 import { parsePeriod, todayPeriod, type Scope } from '@/lib/period';
 import { relatedPeriod, SCOPE_NAMES, SCOPES } from '@/lib/periodLabels';
+import { useRemembered } from '@/lib/useRemembered';
 import { useCurrentPeriod, useToday } from '@/lib/useCurrentPeriod';
 import { EventEditorProvider, type EventDraft } from '@/context/EventEditorContext';
 import { ItemEditorProvider } from '@/context/ItemEditorContext';
@@ -101,34 +103,31 @@ const SCOPE_ICONS: Record<Scope, LucideIcon> = {
     year: Target,
 };
 
-export const MORE_PAGES: { path: string; label: string; icon: LucideIcon }[] = [
-    { path: '/brain-dump', label: 'Brain Dump', icon: Brain },
-    { path: '/routines', label: 'Routines & Habits', icon: Sunrise },
+type Page = { path: string; label: string; icon: LucideIcon };
+
+// The places used every day, in order. Everything else is under "More".
+const MAIN_SCOPES: Scope[] = ['day', 'week'];
+const MAIN_PAGES: Page[] = [
     { path: '/workout', label: 'Workout', icon: Dumbbell },
+    { path: '/routines', label: 'Routines', icon: Sunrise },
+];
+const MORE_SCOPES = SCOPES.filter((scope) => !MAIN_SCOPES.includes(scope));
+const OTHER_PAGES: Page[] = [
+    { path: '/brain-dump', label: 'Brain Dump', icon: Brain },
     { path: '/reports', label: 'Reports', icon: ChartColumn },
     { path: '/rewards', label: 'Rewards', icon: Gift },
     { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
-// A phone's bottom bar has room for five places and "More". It holds the ones
-// used every day; the quarter and the year are a tap further, under "More".
-const BAR_SCOPES: Scope[] = ['day', 'week', 'month'];
-const BAR_PAGES = [
-    { path: '/routines', label: 'Routines' },
-    { path: '/brain-dump', label: 'Brain Dump' },
+/** What the "More" page lists. */
+export const MORE_PAGES: Page[] = [
+    ...MORE_SCOPES.map((scope) => ({
+        path: `/${scope}`,
+        label: SCOPE_NAMES[scope],
+        icon: SCOPE_ICONS[scope],
+    })),
+    ...OTHER_PAGES,
 ];
-
-/** The quarter and year, as the "More" page lists them. */
-export const MORE_SCOPES = SCOPES.filter((scope) => !BAR_SCOPES.includes(scope)).map((scope) => ({
-    path: `/${scope}`,
-    label: SCOPE_NAMES[scope],
-    icon: SCOPE_ICONS[scope],
-}));
-
-/** The pages reached through "More" on a phone: everything the bar itself doesn't hold. */
-export const MORE_ONLY_PAGES = MORE_PAGES.filter(
-    (page) => !BAR_PAGES.some((barPage) => barPage.path === page.path),
-);
 
 type NavItemProps = {
     to: string;
@@ -224,32 +223,34 @@ export default function AppShell() {
     const closeParentPrompt = useCallback(() => setFinished(null), []);
 
     // Switching between Day, Week, Month… keeps you near what you were looking at.
-    const scopeLinks = SCOPES.map((scope) => ({
+    const section = pathname.split('/')[1] ?? '';
+    const scopeLink = (scope: Scope) => ({
         to: current ? periodPath(relatedPeriod(current, scope, today)) : `/${scope}`,
         label: SCOPE_NAMES[scope],
         icon: SCOPE_ICONS[scope],
         // Planning a period is part of that period's view.
         active:
-            pathname.split('/')[1] === scope ||
-            (pathname.startsWith('/plan/') && parsePeriod(pathname.split('/')[2])?.scope === scope),
-    }));
+            section === scope ||
+            (section === 'plan' && parsePeriod(pathname.split('/')[2])?.scope === scope),
+    });
+    const pageLink = ({ path, label, icon }: Page) => ({
+        to: path,
+        label,
+        icon,
+        active: `/${section}` === path,
+    });
 
-    const barLinks = [
-        ...scopeLinks.filter((_, index) => BAR_SCOPES.includes(SCOPES[index])),
-        ...BAR_PAGES.map(({ path, label }) => ({
-            to: path,
-            label,
-            icon: MORE_PAGES.find((page) => page.path === path)!.icon,
-            active: pathname === path,
-        })),
-    ];
-    // "More" is lit for anything the bar has no place of its own for.
-    const onMorePage = !barLinks.some((link) => link.active);
+    const mainLinks = [...MAIN_SCOPES.map(scopeLink), ...MAIN_PAGES.map(pageLink)];
+    const moreLinks = [...MORE_SCOPES.map(scopeLink), ...OTHER_PAGES.map(pageLink)];
+    // "More" is lit for anything without a place of its own.
+    const onMorePage = !mainLinks.some((link) => link.active);
+    // The rail has room to unfold it in place, and remembers whether you did.
+    const [railMore, setRailMore] = useRemembered('rail-more', ['open', 'closed'], 'closed');
+    const moreOpen = railMore === 'open';
 
     // A different section starts at its top. Paging between days or weeks keeps
     // your place, so the part of the page you were reading stays in view.
     const scroller = useRef<HTMLDivElement>(null);
-    const section = pathname.split('/')[1] ?? '';
 
     useEffect(() => {
         scroller.current?.scrollTo?.(0, 0);
@@ -270,19 +271,27 @@ export default function AppShell() {
                         <span className="rail-brand">
                             <img src="/icons/logo.svg" alt="" width={34} height={34} />
                         </span>
-                        {scopeLinks.map((link) => (
+                        {mainLinks.map((link) => (
                             <NavItem key={link.label} {...link} />
                         ))}
                         <hr />
-                        {MORE_PAGES.map((page) => (
-                            <NavItem
-                                key={page.path}
-                                to={page.path}
-                                label={page.label}
-                                icon={page.icon}
-                                active={`/${section}` === page.path}
-                            />
-                        ))}
+                        <button
+                            type="button"
+                            className={`nav-item-link${onMorePage && !moreOpen ? ' active' : ''}`}
+                            aria-expanded={moreOpen}
+                            onClick={() => setRailMore(moreOpen ? 'closed' : 'open')}
+                        >
+                            <span className="nav-item-icon">
+                                {moreOpen ? (
+                                    <ChevronUp aria-hidden="true" size={20} />
+                                ) : (
+                                    <Ellipsis aria-hidden="true" size={20} />
+                                )}
+                            </span>
+                            {moreOpen ? 'Less' : 'More…'}
+                        </button>
+                        {moreOpen &&
+                            moreLinks.map((link) => <NavItem key={link.label} {...link} />)}
                     </nav>
 
                     {google.data?.needs_reconnect && pathname !== '/settings' && (
@@ -381,10 +390,10 @@ export default function AppShell() {
                     )}
 
                     <nav className="bottom-nav" aria-label="Main">
-                        {barLinks.map((link) => (
+                        {mainLinks.map((link) => (
                             <NavItem key={link.label} {...link} />
                         ))}
-                        <NavItem to="/more" label="More" icon={Ellipsis} active={onMorePage} />
+                        <NavItem to="/more" label="More…" icon={Ellipsis} active={onMorePage} />
                     </nav>
                 </div>
             </ReviewProvider>

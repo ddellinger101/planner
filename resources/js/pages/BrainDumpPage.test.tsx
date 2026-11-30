@@ -15,7 +15,7 @@ const region = (name: string) => screen.findByRole('region', { name });
 
 const entry = (overrides: Partial<BrainDumpItem> = {}): BrainDumpItem => ({
     id: 1,
-    bucket: 'call',
+    bucket: 'contact',
     title: 'Call the vet',
     notes: null,
     from_google: false,
@@ -71,7 +71,7 @@ function boardApi(initial: BrainDumpItem[] = [], assignedThisWeek = 0) {
 }
 
 describe('the board', () => {
-    it('has all ten boxes, in the template’s order, with items in their boxes', async () => {
+    it('has four boxes, with items in their boxes', async () => {
         mockApi(boardApi([entry(), entry({ id: 2, bucket: 'buy', title: 'Light bulbs' })]));
 
         renderApp('/brain-dump');
@@ -79,21 +79,10 @@ describe('the board', () => {
         await screen.findByText('Call the vet');
         expect(
             screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-        ).toEqual([
-            'Must Do',
-            'Should Do',
-            'Could Do',
-            'Call',
-            'Email',
-            'Buy',
-            'Other',
-            'Health Habits',
-            'Kids Stuff',
-            'Only 4 You',
-        ]);
-        expect(within(await region('Call')).getByText('Call the vet')).toBeInTheDocument();
-        expect(within(await region('Buy')).getByText('Light bulbs')).toBeInTheDocument();
-        expect(within(await region('Email')).queryAllByRole('listitem')).toHaveLength(0);
+        ).toEqual(['Must Do', 'Could Do', 'Buy List', 'Contact List']);
+        expect(within(await region('Contact List')).getByText('Call the vet')).toBeInTheDocument();
+        expect(within(await region('Buy List')).getByText('Light bulbs')).toBeInTheDocument();
+        expect(within(await region('Could Do')).queryAllByRole('listitem')).toHaveLength(0);
     });
 
     it('adds one item after another without leaving the box', async () => {
@@ -123,7 +112,7 @@ describe('the board', () => {
         const { calls } = mockApi(boardApi([entry()]));
 
         renderApp('/brain-dump');
-        await within(await region('Call')).findByText('Call the vet');
+        await within(await region('Contact List')).findByText('Call the vet');
 
         const target = await region('Must Do');
         fireEvent(
@@ -139,7 +128,9 @@ describe('the board', () => {
             }),
         );
         expect(await within(target).findByText('Call the vet')).toBeInTheDocument();
-        expect(within(await region('Call')).queryByText('Call the vet')).not.toBeInTheDocument();
+        expect(
+            within(await region('Contact List')).queryByText('Call the vet'),
+        ).not.toBeInTheDocument();
     });
 
     it('renames, moves and deletes from the edit sheet', async () => {
@@ -182,9 +173,16 @@ describe('the board', () => {
 });
 
 describe('add to plan', () => {
-    it('takes two taps for today, with the box’s usual category', async () => {
+    it('takes two taps for today, with the category it came with', async () => {
         const { calls } = mockApi(
-            boardApi([entry({ id: 7, bucket: 'health_habits', title: 'Book a physical' })]),
+            boardApi([
+                entry({
+                    id: 7,
+                    bucket: 'could_do',
+                    suggested_category_id: 1,
+                    title: 'Book a physical',
+                }),
+            ]),
         );
 
         renderApp('/brain-dump');
@@ -196,7 +194,7 @@ describe('add to plan', () => {
         await waitFor(() =>
             expect(calls.find((call) => call.path === '/api/brain-dump/7/assign')?.body).toEqual({
                 period_key: today.key,
-                category_id: 1, // Health Habits go to Health
+                category_id: 1, // the one it came with
                 starred: false,
                 due_time: null,
                 recurrence_rule: null,
@@ -223,7 +221,7 @@ describe('add to plan', () => {
                 calls.find((call) => call.path === '/api/brain-dump/7/assign')?.body,
             ).toMatchObject({
                 period_key: nextPeriod(today).key,
-                category_id: 3, // Call goes to Other
+                category_id: 3, // Contact List goes to Other
             }),
         );
 
@@ -255,7 +253,7 @@ describe('add to plan', () => {
             target: { value: '2027-01-04' },
         });
         await userEvent.click(dialog.getByText('More options'));
-        await userEvent.click(dialog.getByRole('radio', { name: 'Health' }));
+        await userEvent.click(dialog.getByRole('radio', { name: 'Personal' }));
         fireEvent.change(dialog.getByLabelText('Time (optional)'), { target: { value: '15:30' } });
         await userEvent.click(dialog.getByRole('button', { name: 'Star it' }));
         // Presets are worded for the chosen day: January 4, 2027 is a Monday.

@@ -18,7 +18,7 @@ Every page is organized into the same categories:
 
 | Category   | Notes                                                                  |
 | ---------- | ---------------------------------------------------------------------- |
-| Health     | Includes weight tracking. Many tasks belong to morning/evening routines. |
+| Personal   | Each person's own. Slug `health`, its first name. Holds the weight goal. |
 | Finances   |                                                                        |
 | Home       | Many tasks belong to morning/evening routines.                         |
 | Family     |                                                                        |
@@ -31,7 +31,7 @@ What each view carries over from the book:
 - **Quarter:** quarter goals by category (+ weight goal); the three months at a glance.
 - **Month:** "Best Part About This Month"; monthly goals by category (+ weight); important dates.
 - **Week:** "Best Part About This Week"; weekly goals by category (+ weight); meal plan Mon–Sun.
-- **Day:** gratitude; affirmation; main tasks by category (+ weight); meals; today's events.
+- **Day:** gratitude; affirmation; weight; main tasks by category; meals; today's events.
 - Saturday and Sunday use the normal Day view. Notes and Shopping List are dropped.
 
 Beyond the book: checkboxes everywhere, optional times on tasks, recurring and starred tasks,
@@ -124,8 +124,8 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   signed-in user, so set `household_id` explicitly and filter by it yourself.
 - "Both people" is a null user id: `items.assignee_user_id` and `rewards.beneficiary_user_id`.
 - The person filter has four views (`PersonFilterContext`): **Default** (everything shared,
-  but only your own Health: the item endpoints take `own_health=1`), **Both** (everything), and
-  one per person (theirs plus what belongs to both). Health is personal: a new Health item
+  but only your own Personal: the item endpoints take `own_health=1`), **Both** (everything), and
+  one per person (theirs plus what belongs to both). A new Personal item
   defaults to its maker, or to the person on screen, never to both.
 - Journal entries, weight, and the routine checklists and habits are always the signed-in
   person's own, whatever view is chosen. The Day and Week views fetch your own items a second
@@ -158,7 +158,7 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   habits streak in days, habits with a weekly target in weeks that met it, and a day or week
   still under way never breaks a streak. The `habits` query key holds both lists of habits and
   the stats object, so cache updaters must check `Array.isArray` before mapping.
-- Brain Dump buckets are an enum, not categories. Each maps to a default category for
+- Brain Dump buckets (Must Do, Could Do, Buy List, Contact List) are an enum, not categories. Each maps to a default category for
   "Add to Plan" (`BrainDumpBucket::defaultCategorySlug` on the server, `BUCKETS` in
   `resources/js/api/brainDump.ts`); keep the two in step. An item leaves the board when its
   `assigned_item_id` is set.
@@ -199,7 +199,7 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   (`TaskFormat`). Saving an item marks it `dirty` and queues `PushItemToGoogle`; `google:sync`
   polls every five minutes; the newer side wins a conflict. Occurrences of a repeating task
   are sent seven days ahead. `TaskSync::pending()` is the one definition of "waiting to send".
-- A Google task with no due date becomes a Brain Dump "Other" item that keeps its Google ids;
+- A Google task with no due date becomes a Brain Dump "Could Do" item that keeps its Google ids;
   adding it to the plan carries them onto the item, in the category of the list it came from.
 - Calendar sync (`CalendarSync`) reads each calendar a person set to "Show events" into
   `events`, and the one set to "Meals from Chef" into `meal_entries` through `ChefMealParser`

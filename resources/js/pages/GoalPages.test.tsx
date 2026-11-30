@@ -49,7 +49,7 @@ describe('week', () => {
         renderApp('/week/2027-W01');
 
         expect(
-            await within(await region('Health')).findByRole('checkbox', {
+            await within(await region('Personal')).findByRole('checkbox', {
                 name: 'Run three times',
             }),
         ).toBeInTheDocument();
@@ -146,14 +146,14 @@ describe('week', () => {
         );
     });
 
-    it('sets a weight goal in the Health box', async () => {
+    it('sets a weight goal in the Personal box', async () => {
         const { calls } = mockApi({
             ...weekApi(),
             'PUT /api/weight/goals/2027-W01': ({ body }) => ({ body }),
         });
 
         renderApp('/week/2027-W01');
-        const field = within(await region('Health')).getByLabelText('Weight goal');
+        const field = within(await region('Personal')).getByLabelText('Weight goal');
         await waitFor(() => expect(field).toBeEnabled());
         await userEvent.type(field, '180{Enter}');
 
@@ -432,7 +432,7 @@ describe('month', () => {
         renderApp('/month/2027-01');
         const progress = within(await region('Goal progress'));
 
-        expect((await progress.findByText('Health')).closest('.completion')).toHaveTextContent(
+        expect((await progress.findByText('Personal')).closest('.completion')).toHaveTextContent(
             '1 of 2',
         );
         expect(progress.getByText('Other').closest('.completion')).toHaveTextContent('No goals');
@@ -564,7 +564,7 @@ describe('quarter and year', () => {
 
         renderApp('/year/2027');
         await userEvent.click(
-            await within(await region('Health')).findByRole('checkbox', { name: 'Family trip' }),
+            await within(await region('Personal')).findByRole('checkbox', { name: 'Family trip' }),
         );
 
         await waitFor(() =>

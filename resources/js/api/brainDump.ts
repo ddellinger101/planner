@@ -2,17 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type { Item } from './items';
 
-export type BrainDumpBucket =
-    | 'must_do'
-    | 'should_do'
-    | 'could_do'
-    | 'call'
-    | 'email'
-    | 'buy'
-    | 'other'
-    | 'health_habits'
-    | 'kids_stuff'
-    | 'only_4_you';
+export type BrainDumpBucket = 'must_do' | 'could_do' | 'buy' | 'contact';
 
 export type BrainDumpItem = {
     id: number;
@@ -21,7 +11,7 @@ export type BrainDumpItem = {
     notes: string | null;
     /** True for an undated task that arrived from Google Tasks. */
     from_google: boolean;
-    /** The category of the Google list it came from, if any. */
+    /** The category it already belongs to, such as its Google list's, if any. */
     suggested_category_id: number | null;
 };
 
@@ -30,15 +20,9 @@ type Board = { items: BrainDumpItem[]; assigned_this_week: number };
 /** The board's boxes, in the order they are laid out. */
 export const BUCKETS: { bucket: BrainDumpBucket; name: string; categorySlug: string }[] = [
     { bucket: 'must_do', name: 'Must Do', categorySlug: 'other' },
-    { bucket: 'should_do', name: 'Should Do', categorySlug: 'other' },
     { bucket: 'could_do', name: 'Could Do', categorySlug: 'other' },
-    { bucket: 'call', name: 'Call', categorySlug: 'other' },
-    { bucket: 'email', name: 'Email', categorySlug: 'other' },
-    { bucket: 'buy', name: 'Buy', categorySlug: 'home' },
-    { bucket: 'other', name: 'Other', categorySlug: 'other' },
-    { bucket: 'health_habits', name: 'Health Habits', categorySlug: 'health' },
-    { bucket: 'kids_stuff', name: 'Kids Stuff', categorySlug: 'family' },
-    { bucket: 'only_4_you', name: 'Only 4 You', categorySlug: 'only-4-you' },
+    { bucket: 'buy', name: 'Buy List', categorySlug: 'home' },
+    { bucket: 'contact', name: 'Contact List', categorySlug: 'other' },
 ];
 
 export const BUCKET_NAMES = Object.fromEntries(

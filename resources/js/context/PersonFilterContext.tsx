@@ -5,8 +5,8 @@ const STORAGE_KEY = 'planner.person';
 
 /**
  * Whose planner is on screen:
- * - "default": everything shared, but only your own Health, which is personal;
- * - "both": everything, the other person's Health included;
+ * - "default": everything shared, but only your own Personal, which is personal;
+ * - "both": everything, the other person's Personal included;
  * - a member's id: that person's items, and the ones that belong to both.
  */
 export type PersonView = 'default' | 'both' | number;
@@ -16,7 +16,7 @@ type PersonFilter = {
     setView: (view: PersonView) => void;
     /** A household member's id when the view is one person's, otherwise null. */
     person: number | null;
-    /** True in the default view: leave out Health items that belong to someone else. */
+    /** True in the default view: leave out Personal items that belong to someone else. */
     ownHealth: boolean;
 };
 
@@ -63,7 +63,7 @@ export function PersonFilterProvider({ children }: { children: ReactNode }) {
             view,
             setView,
             person: typeof view === 'number' ? view : null,
-            // With one person there is nobody else's Health to leave out.
+            // With one person there is nobody else's Personal to leave out.
             ownHealth: view === 'default' && household.members.length > 1,
         }),
         [view, setView, household.members.length],

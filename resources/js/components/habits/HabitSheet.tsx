@@ -56,7 +56,7 @@ export default function HabitSheet({
     const [owner, setOwner] = useState(habit?.user_id ?? start?.owner ?? user.id);
     const [confirming, setConfirming] = useState(false);
 
-    // A new habit starts in Health, where most habits belong.
+    // A new habit starts in Personal, where most habits belong.
     const selectedCategory =
         categoryId === undefined
             ? (categories.data?.find((category) => category.slug === 'health')?.id ?? null)

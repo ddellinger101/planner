@@ -122,7 +122,7 @@ class ItemController extends Controller
         $data = $this->validated($request);
         $period = Period::parse($data['period_key']);
 
-        // Goals default to both people. Day tasks, and anything in Health,
+        // Goals default to both people. Day tasks, and anything in Personal (slug "health"),
         // which is personal, default to whoever added them.
         if (! array_key_exists('assignee_user_id', $data)) {
             $personal = $period->scope === Scope::Day
@@ -176,8 +176,8 @@ class ItemController extends Controller
 
     /**
      * A person sees their own items and the ones that belong to both. With
-     * `own_health`, Health items that belong to someone else are left out:
-     * health is personal even when everything else is shared.
+     * `own_health`, Personal items that belong to someone else are left out:
+     * those stay private even when everything else is shared.
      *
      * @param  array<string, mixed>  $filters
      */

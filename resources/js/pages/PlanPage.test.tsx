@@ -177,7 +177,7 @@ describe('rollover review', () => {
 
         renderApp('/month/2027-03');
         await screen.findByRole('heading', { level: 1, name: 'March' });
-        await screen.findByRole('region', { name: 'Health' });
+        await screen.findByRole('region', { name: 'Personal' });
 
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
@@ -225,7 +225,7 @@ describe('planning a week', () => {
             ...signedIn(),
             'GET /api/brain-dump': {
                 body: {
-                    items: [{ id: 5, bucket: 'call', title: 'Call the vet', notes: null }],
+                    items: [{ id: 5, bucket: 'contact', title: 'Call the vet', notes: null }],
                     assigned_this_week: 0,
                 },
             },
@@ -239,7 +239,7 @@ describe('planning a week', () => {
         expect(await screen.findByText('Call the vet')).toBeInTheDocument();
 
         await userEvent.type(
-            screen.getByRole('textbox', { name: 'Add to Buy' }),
+            screen.getByRole('textbox', { name: 'Add to Buy List' }),
             'Order filters{Enter}',
         );
 
@@ -490,6 +490,7 @@ describe('what the Plan button plans', () => {
         mockApi(signedIn());
 
         await onSunday(async () => {
+            window.localStorage.setItem('planner.rail-more', 'open');
             renderApp(path);
             await userEvent.click(await screen.findByRole('link', { name: label }));
 
@@ -510,7 +511,7 @@ describe('what the Plan button plans', () => {
 
         await onSunday(async () => {
             renderApp('/month/2026-10');
-            await screen.findByRole('region', { name: 'Health' });
+            await screen.findByRole('region', { name: 'Personal' });
 
             expect(screen.queryByRole('link', { name: /^Plan / })).not.toBeInTheDocument();
         });
@@ -675,7 +676,7 @@ describe('planning a month, quarter or year', () => {
         expect(
             await screen.findByRole('heading', { name: 'Set the goals for 2027' }),
         ).toBeInTheDocument();
-        expect(await screen.findByRole('region', { name: 'Health' })).toBeInTheDocument();
+        expect(await screen.findByRole('region', { name: 'Personal' })).toBeInTheDocument();
     });
 
     it('places a month’s goal in a week, by menu or by dragging, but only once', async () => {
@@ -885,7 +886,7 @@ describe('finishing something pulled from a larger goal', () => {
 
         renderApp('/week/2027-W01');
         await userEvent.click(
-            await within(await screen.findByRole('region', { name: 'Health' })).findByRole(
+            await within(await screen.findByRole('region', { name: 'Personal' })).findByRole(
                 'checkbox',
                 {
                     name: 'Long run',
@@ -921,7 +922,7 @@ describe('finishing something pulled from a larger goal', () => {
         });
 
         renderApp('/week/2027-W01');
-        const box = within(await screen.findByRole('region', { name: 'Health' }));
+        const box = within(await screen.findByRole('region', { name: 'Personal' }));
 
         // Unchecking never asks.
         await userEvent.click(await box.findByRole('checkbox', { name: 'Long run' }));

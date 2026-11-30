@@ -171,7 +171,7 @@ describe('journal', () => {
 });
 
 describe('weight', () => {
-    it('logs today’s weight from the Health box', async () => {
+    it('logs today’s weight from the journal card', async () => {
         const { calls } = mockApi({
             ...signedIn(),
             'POST /api/weight': ({ body }) => ({
@@ -180,7 +180,7 @@ describe('weight', () => {
         });
 
         renderApp('/day/2027-01-04');
-        const field = within(await region('Health')).getByLabelText('Weight');
+        const field = await within(await region('Journal')).findByLabelText('Weight');
         await waitFor(() => expect(field).toBeEnabled());
         await userEvent.type(field, '182.4{Enter}');
 
@@ -199,7 +199,7 @@ describe('weight', () => {
         });
 
         renderApp('/day/2027-01-04');
-        const field = within(await region('Health')).getByLabelText('Weight');
+        const field = await within(await region('Journal')).findByLabelText('Weight');
 
         await waitFor(() => expect(field).toHaveValue(181.9));
         await userEvent.clear(field);
@@ -303,7 +303,7 @@ describe('routines', () => {
             }),
         ).toBeInTheDocument();
         expect(
-            within(await region('Health')).queryByRole('checkbox', { name: 'Make the bed' }),
+            within(await region('Personal')).queryByRole('checkbox', { name: 'Make the bed' }),
         ).not.toBeInTheDocument();
         expect(screen.queryByRole('region', { name: 'Evening tasks' })).not.toBeInTheDocument();
     });
@@ -661,7 +661,7 @@ describe('editing', () => {
 
     const openEditor = async (title: string) => {
         await userEvent.click(
-            await within(await region('Health')).findByRole('button', { name: `Edit ${title}` }),
+            await within(await region('Personal')).findByRole('button', { name: `Edit ${title}` }),
         );
 
         return within(screen.getByRole('dialog', { name: 'Edit task' }));
@@ -679,7 +679,7 @@ describe('editing', () => {
         const dialog = await openEditor('Morning run');
 
         expect(dialog.getByLabelText('What needs doing?')).toHaveValue('Morning run');
-        expect(dialog.getByRole('radio', { name: 'Health' })).toBeChecked();
+        expect(dialog.getByRole('radio', { name: 'Personal' })).toBeChecked();
 
         await userEvent.type(dialog.getByLabelText('Time (optional)'), '06:30');
         await userEvent.selectOptions(dialog.getByLabelText('Length'), '45');
