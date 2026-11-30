@@ -121,6 +121,11 @@ export function periodToPlan(
         return null;
     }
 
+    // A day is planned as it starts, so its button plans that day.
+    if (period.scope === 'day') {
+        return { period, label: 'Plan My Day' };
+    }
+
     const upcoming = nextPeriod(periodFromDate(period.scope, today));
 
     return period.start <= upcoming.start
@@ -129,7 +134,7 @@ export function periodToPlan(
 }
 
 // How many periods the planner offers, counting the one under way.
-const PLAN_CHOICES: Record<Scope, number> = { day: 1, week: 8, month: 12, quarter: 4, year: 3 };
+const PLAN_CHOICES: Record<Scope, number> = { day: 7, week: 8, month: 12, quarter: 4, year: 3 };
 
 /**
  * The periods that can be planned instead of this one: the one under way and
@@ -160,6 +165,10 @@ export function planChoiceName(period: Period, today: string): string {
 
     if (!relative) {
         return name;
+    }
+
+    if (period.scope === 'day') {
+        return `${relative === 'This' ? 'Today' : 'Tomorrow'}: ${name}`;
     }
 
     // "This week" already says what "Week 44" would.

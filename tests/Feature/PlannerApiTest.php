@@ -16,7 +16,7 @@ describe('journal', function () {
         signIn();
 
         $this->putJson('/api/journal/2027-01-04/gratitude', ['body' => 'Coffee'])
-            ->assertOk()->assertJson(['type' => 'gratitude', 'body' => 'Coffee', 'carried' => false]);
+            ->assertOk()->assertJson(['type' => 'gratitude', 'body' => 'Coffee']);
         $this->putJson('/api/journal/2027-01-04/gratitude', ['body' => 'Sunshine'])->assertOk();
 
         $this->getJson('/api/journal?period_key=2027-01-04')
@@ -26,34 +26,12 @@ describe('journal', function () {
         $this->getJson('/api/journal?period_key=2027-01-04')->assertJsonCount(0);
     });
 
-    it('carries the most recent affirmation forward until the day gets its own', function () {
+    it('starts every day with a blank affirmation', function () {
         signIn();
-
-        $this->putJson('/api/journal/2027-01-02/affirmation', ['body' => 'Older']);
         $this->putJson('/api/journal/2027-01-04/affirmation', ['body' => 'I finish what I start']);
-        $this->putJson('/api/journal/2027-01-09/affirmation', ['body' => 'From the future']);
 
-        $this->getJson('/api/journal?period_key=2027-01-06')
-            ->assertJsonCount(1)
-            ->assertJsonPath('0', [
-                'type' => 'affirmation', 'body' => 'I finish what I start', 'minutes' => null,
-                'period_key' => '2027-01-04', 'carried' => true,
-            ]);
-
-        $this->putJson('/api/journal/2027-01-06/affirmation', ['body' => 'My own']);
-
-        $this->getJson('/api/journal?period_key=2027-01-06')
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.body', 'My own')
-            ->assertJsonPath('0.carried', false);
-    });
-
-    it('has nothing to carry on the first day, and never carries into a week', function () {
-        signIn();
-        $this->putJson('/api/journal/2027-01-04/affirmation', ['body' => 'Later']);
-
-        $this->getJson('/api/journal?period_key=2027-01-03')->assertJsonCount(0);
-        $this->getJson('/api/journal?period_key=2027-W02')->assertJsonCount(0);
+        $this->getJson('/api/journal?period_key=2027-01-05')->assertJsonCount(0);
+        $this->getJson('/api/journal?period_key=2027-01-04')->assertJsonPath('0.body', 'I finish what I start');
     });
 
     it('keeps each person\'s journal separate', function () {

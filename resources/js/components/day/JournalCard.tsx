@@ -3,8 +3,6 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useJournal, useSaveJournal, type JournalEntry, type JournalType } from '@/api/day';
 import { Sheet } from '@/components/brain/BrainDumpSheets';
 import { useDraft } from '@/lib/useDraft';
-import { parsePeriod } from '@/lib/period';
-import { periodLabel } from '@/lib/periodLabels';
 import WeightEntry from './WeightEntry';
 
 type Props = {
@@ -17,7 +15,6 @@ export default function JournalCard({ date }: Props) {
     const journal = useJournal(date);
     const save = useSaveJournal(date);
     const entry = (type: JournalType) => journal.data?.find((candidate) => candidate.type === type);
-    const affirmation = entry('affirmation');
 
     return (
         <section className="planner-card journal-card" aria-label="Journal">
@@ -33,10 +30,8 @@ export default function JournalCard({ date }: Props) {
                 key={`affirmation-${date}`}
                 icon={<Sparkles aria-hidden="true" size={18} />}
                 label="Affirmation"
-                entry={affirmation}
+                entry={entry('affirmation')}
                 loaded={journal.isSuccess}
-                // A carried affirmation is only a suggestion until it is saved for today.
-                hint={affirmation?.carried ? `Carried from ${carriedFrom(affirmation)}` : undefined}
                 onSave={(body) => save.mutate({ type: 'affirmation', body })}
             />
             <JournalLine
@@ -56,26 +51,12 @@ export default function JournalCard({ date }: Props) {
     );
 }
 
-/** "Mon", or "Jan 2" once the source is more than a week back. */
-function carriedFrom(entry: JournalEntry): string {
-    const source = parsePeriod(entry.period_key);
-
-    if (!source) {
-        return 'earlier';
-    }
-
-    const { title, subtitle } = periodLabel(source);
-
-    return `${title.slice(0, 3)}, ${subtitle.replace(/, \d{4}$/, '').replace(/^(\w{3})\w*/, '$1')}`;
-}
-
 type LineProps = {
     icon: ReactNode;
     label: string;
     entry?: JournalEntry;
     /** False until the saved value has arrived, so typing isn't overwritten. */
     loaded: boolean;
-    hint?: string;
     suffix?: string;
     numeric?: boolean;
     onSave: (value: string) => void;
@@ -132,7 +113,7 @@ function NumberLine({ icon, label, entry, loaded, suffix, onSave }: LineProps) {
     );
 }
 
-function TextLine({ icon, label, entry, loaded, hint, onSave }: LineProps) {
+function TextLine({ icon, label, entry, loaded, onSave }: LineProps) {
     const [open, setOpen] = useState(false);
     const saved = entry?.body ?? '';
     const id = lineId(label);
@@ -149,25 +130,15 @@ function TextLine({ icon, label, entry, loaded, hint, onSave }: LineProps) {
                 className="journal-open"
                 disabled={!loaded}
                 aria-labelledby={`${id}-label ${id}`}
-                aria-describedby={hint ? `${id}-hint` : undefined}
                 aria-haspopup="dialog"
                 onClick={() => setOpen(true)}
             >
                 {saved === '' ? <span className="journal-placeholder">Write…</span> : saved}
             </button>
-            {hint && (
-                <span id={`${id}-hint`} className="journal-hint">
-                    {hint}
-                </span>
-            )}
             {open && (
                 <JournalSheet
                     label={label}
                     saved={saved}
-                    // An untouched carried affirmation stays a suggestion; saving it,
-                    // changed or not, makes it today's own.
-                    alwaysSave={Boolean(entry?.carried)}
-                    hint={hint}
                     onSave={onSave}
                     onClose={() => setOpen(false)}
                 />
@@ -179,14 +150,12 @@ function TextLine({ icon, label, entry, loaded, hint, onSave }: LineProps) {
 type SheetProps = {
     label: string;
     saved: string;
-    alwaysSave: boolean;
-    hint?: string;
     onSave: (value: string) => void;
     onClose: () => void;
 };
 
 /** The whole entry, with room to read and write it. */
-function JournalSheet({ label, saved, alwaysSave, hint, onSave, onClose }: SheetProps) {
+function JournalSheet({ label, saved, onSave, onClose }: SheetProps) {
     const [text, setText] = useState(saved);
 
     const submit = (event?: FormEvent) => {
@@ -194,7 +163,7 @@ function JournalSheet({ label, saved, alwaysSave, hint, onSave, onClose }: Sheet
 
         const next = text.trim();
 
-        if (next !== saved || alwaysSave) {
+        if (next !== saved) {
             onSave(next);
         }
 
@@ -227,7 +196,6 @@ function JournalSheet({ label, saved, alwaysSave, hint, onSave, onClose }: Sheet
                     }
                 }}
             />
-            {hint && <p className="journal-hint mt-1 mb-0">{hint}. Save to keep it for today.</p>}
             <div className="d-flex align-items-center gap-2 mt-3">
                 <button type="button" className="button-plain ms-auto" onClick={onClose}>
                     Cancel

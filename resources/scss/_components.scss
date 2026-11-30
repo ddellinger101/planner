@@ -633,9 +633,13 @@
     margin: 0;
     list-style: none;
 
-    a {
+    a,
+    li > button {
         display: flex;
         gap: 0.85rem;
+        width: 100%;
+        background: none;
+        border: 0;
         align-items: center;
         min-height: 3.5rem;
         padding: 0 1rem;

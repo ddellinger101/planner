@@ -14,7 +14,6 @@ const habit = (overrides: Partial<Habit> = {}): Habit => ({
     id: 1,
     user_id: 1,
     title: 'Floss',
-    category_id: 1,
     icon: null,
     color: null,
     routine: 'evening',
@@ -29,7 +28,7 @@ const habits = [
     habit({ id: 1, title: 'Floss' }),
     habit({ id: 2, title: 'Read', user_id: 2 }),
     habit({ id: 3, title: 'Stretch', routine: 'morning' }),
-    habit({ id: 4, title: 'Guitar', routine: 'anytime', target_per_week: 4, category_id: 2 }),
+    habit({ id: 4, title: 'Guitar', routine: 'anytime', target_per_week: 4 }),
 ];
 
 const stats = {
@@ -41,8 +40,6 @@ const region = (name: string | RegExp) => screen.findByRole('region', { name });
 
 describe('routine editors', () => {
     it('lists each routine’s habits with how they are going', async () => {
-        // Whose a habit is gets said only in the Both view.
-        window.localStorage.setItem('planner.person', 'both');
         mockApi({
             ...signedIn(),
             'GET /api/habits': { body: habits },
@@ -59,8 +56,6 @@ describe('routine editors', () => {
         expect(items[0]).toHaveTextContent('Every day');
         expect(await within(items[0]).findByText('80% in 30 days')).toBeInTheDocument();
         expect(items[0]).toHaveTextContent('4 days in a row');
-        // The second person's habit is marked as theirs.
-        expect(within(items[1]).getByText('Elizabeth’s habit')).toBeInTheDocument();
 
         const anytime = within(await region('Anytime'));
         expect(await anytime.findByText('4 times a week')).toBeInTheDocument();
@@ -111,17 +106,18 @@ describe('routine editors', () => {
 
         await userEvent.type(dialog.getByLabelText('Habit'), 'Drink water');
         await userEvent.selectOptions(dialog.getByLabelText('How often'), '5');
-        await userEvent.selectOptions(dialog.getByLabelText('Whose habit'), '2');
+        // Habits are in no category, and are always your own.
+        expect(dialog.queryByText('Category')).not.toBeInTheDocument();
+        expect(dialog.queryByText('Whose habit')).not.toBeInTheDocument();
         await userEvent.click(dialog.getByRole('button', { name: 'Add habit' }));
 
         await waitFor(() =>
             expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
                 title: 'Drink water',
                 routine: 'morning',
-                category_id: 1, // Health, by default
-                color: null, // its category's color, by default
+                color: null, // one to go with its icon, by default
+                icon: null, // one to suit its name, by default
                 target_per_week: 5,
-                user_id: 2,
             }),
         );
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -183,7 +179,9 @@ describe('routine editors', () => {
 
         await userEvent.click(await screen.findByRole('button', { name: 'Edit Floss' }));
         dialog = within(screen.getByRole('dialog', { name: 'Edit habit' }));
-        await userEvent.click(dialog.getByRole('radio', { name: 'Same as its category' }));
+        await userEvent.click(
+            dialog.getByRole('radio', { name: 'Automatic, to go with its icon' }),
+        );
         await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
 
         await waitFor(() => expect(patches()[1]?.body).toMatchObject({ color: null }));

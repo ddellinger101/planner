@@ -30,7 +30,10 @@ export async function api<T>(path: string, { method = 'GET', body }: Options = {
         headers['X-XSRF-TOKEN'] = token;
     }
 
-    if (body !== undefined) {
+    // A form sets its own type, with the boundary between its parts.
+    const form = body instanceof FormData;
+
+    if (body !== undefined && !form) {
         headers['Content-Type'] = 'application/json';
     }
 
@@ -38,7 +41,7 @@ export async function api<T>(path: string, { method = 'GET', body }: Options = {
         method,
         headers,
         credentials: 'same-origin',
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: form ? body : body === undefined ? undefined : JSON.stringify(body),
     });
 
     const payload = response.status === 204 ? null : await response.json().catch(() => null);

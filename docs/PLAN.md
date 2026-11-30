@@ -45,7 +45,7 @@ Dustin confirmed that **Notes** and **Shopping List** were never used and should
 3. **Recurring tasks**, matching how Dustin uses recurring tasks in Google Tasks.
 4. **Starred (priority) tasks.**
 5. **Routines**: morning and evening routines (mostly Health and Home tasks), plus a **habit tracker**.
-6. **Affirmation carry-over**: a day's affirmation pre-fills the next day, editable.
+6. **Affirmation**: written fresh each day (it once carried over; Dustin dropped that in November 2026).
 7. **Gratitude and reflection**: daily Gratitude; "Best Part About This Week/Month"; Meditation.
 8. **Period rollover**: when a new month, quarter or year starts, review the previous one's open items and either push each forward or mark it done.
 9. **Weekly planning prompt**: when planning a week, choose from that month's goals and add new ones.
@@ -150,7 +150,6 @@ One table for everything checkable: **items**.
 
 ### Daily / periodic journal fields
 - **journal_entries**: `user_id`, `period_key`, `type` (`gratitude | affirmation | best_part | weekend_reflection | meditation`), `body`, `minutes` (meditation). Unique on (user, period_key, type).
-  - **Affirmation carry-over:** when a day has no affirmation, the API returns the most recent previous affirmation flagged `carried: true`; the UI shows it pre-filled and editable. Saving creates that day's own row.
 
 ### Meals (read from Chef via Google Calendar)
 - **meal_entries**: a **read-only cache** of events on the Menu calendar that Chef writes: `household_id`, `date`, `slot` (`breakfast | lunch | dinner | snack | unknown`), `title`, `description`, `google_event_id`, `google_calendar_id`, `etag`, `chef_url` (if Chef puts a recipe link in the event).
@@ -200,7 +199,7 @@ One table for everything checkable: **items**.
 Desktop layout: three columns. Mobile: stacked with Today's Events after the category boxes and the timeline last.
 
 1. **Header:** day name and date, weather-free; streak/progress ring for today's tasks.
-2. **Gratitude** (single line) and **Affirmation** (pre-filled from the previous day, editable, with a small "carried from Mon" label).
+2. **Gratitude** (single line) and **Affirmation** (single line, blank each day).
 3. **Category boxes:** Health (+ today's weight entry), Finances, Home, Family, Only 4 You, Other. Each box: color-coded header with icon, checkbox list, star toggle, inline add.
 4. **Hourly timeline:** the day from ~6 AM to 11 PM (configurable), showing **timed tasks and calendar events in time order**, colored by category or calendar. **Untimed tasks for the day are listed above the timeline** (per spec). Drag a task onto the timeline to give it a time (desktop; long-press on mobile is a stretch goal).
 5. **Routines & habits:** one card. Small current-streak tiles, every habit to check off underneath (morning, evening and anytime in one list), then any routine tasks under Morning/Evening labels.
@@ -292,10 +291,11 @@ Inspired by the "Plan Your Week in 15 Minutes" inspiration image. A guided, skip
 When a linked week item is checked off, show the parent month goal and offer "Mark the month goal done too?"
 
 ### 6.2.1 Planning a month, quarter or year
-The same stepper, at `/plan/<period key>`. Planning is done ahead, usually on a Sunday, so a period view's Plan button opens the **following** period: the current week, month, quarter or year hands over to the next. A later period plans itself and a past one has no button. A menu at the top of the flow switches to another period of the same size, from the one under way onward (for a Sunday that falls on the 1st), and starts again from the first step.
+The same stepper, at `/plan/<period key>`. A day plans itself ("Plan My Day"); a day still to come leaves out Check in and Morning. Planning is done ahead, usually on a Sunday, so a period view's Plan button opens the **following** period: the current week, month, quarter or year hands over to the next. A later period plans itself and a past one has no button. A menu at the top of the flow switches to another period of the same size, from the one under way onward (for a Sunday that falls on the 1st), and starts again from the first step.
 
 | Scope | Steps |
 | ------- | ------------------------------------------------- |
+| Day | Check in, Morning (habits), Workout, Gather, Organize, Reminders, Done |
 | Week | Capture, Review, Pull (month), Big 3, Place (days), Meals, Done |
 | Month | Capture, Review, Pull (quarter), Big 3, Place (weeks), Dates, Done |
 | Quarter | Capture, Review, Pull (year), Big 3, Place (months), Done |
@@ -316,7 +316,7 @@ Described above. Must be a 2-tap action for the common case: tap **Add to Plan**
 - Completing an instance never affects the others.
 
 ### 6.5 Affirmation carry-over
-Covered in the data model. The Day view always shows an affirmation if any previous one exists.
+Removed: each day starts with a blank affirmation.
 
 ---
 
@@ -430,7 +430,7 @@ Each phase ends with a PR, passing tests, a deploy to plan.dustindellinger.com, 
 - **Done when:** shell is navigable on mobile and desktop, components demoed with real API data.
 
 ### Phase 3 — Daily Agenda
-- Everything in the Daily Agenda section: category boxes, untimed list + hourly timeline, gratitude, affirmation carry-over, meals, events placeholder (calendar comes in Phase 10), overdue strip, weight quick entry, routine sections (basic), starred pinning.
+- Everything in the Daily Agenda section: category boxes, untimed list + hourly timeline, gratitude, affirmation, meals, events placeholder (calendar comes in Phase 10), overdue strip, weight quick entry, routine sections (basic), starred pinning.
 - Recurring tasks: RRULE editor, instance generation job, edit-scope dialog.
 - **Done when:** Dustin can run a full day in the app.
 

@@ -450,10 +450,10 @@ describe('planning a week', () => {
         );
     });
 
-    it('rejects a day, or a key that isn’t a period', async () => {
+    it('rejects a day that is over, or a key that isn’t a period', async () => {
         mockApi(signedIn());
 
-        const { unmount } = renderApp('/plan/2027-01-04');
+        const { unmount } = renderApp('/plan/2026-01-05');
         expect(
             await screen.findByRole('heading', { name: 'There’s nothing to plan here' }),
         ).toBeInTheDocument();
@@ -1230,7 +1230,7 @@ describe('goals that can finish', () => {
         await waitFor(() => expect(dropped(calls, 1)).toBe(true));
         expect(
             calls.find((call) => call.method === 'POST' && call.path === '/api/habits')?.body,
-        ).toMatchObject({ title: 'Gym', target_per_week: 3, user_id: 1 });
+        ).toMatchObject({ title: 'Gym', target_per_week: 3 });
     });
 
     it('leaves the goal open if the habit is cancelled', async () => {

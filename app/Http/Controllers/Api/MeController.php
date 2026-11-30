@@ -17,7 +17,7 @@ class MeController extends Controller
 
         return response()->json([
             'user' => $user->only([
-                'id', 'name', 'email', 'avatar_url', 'color', 'timezone', 'day_start_hour', 'day_end_hour', 'theme',
+                'id', 'name', 'email', 'avatar_url', 'color', 'timezone', 'day_start_hour', 'day_end_hour', 'theme', 'palette', 'background', 'background_photo',
             ]),
             'household' => [
                 'id' => $user->household_id,
@@ -38,6 +38,9 @@ class MeController extends Controller
             'color' => ['hex_color'],
             'timezone' => ['timezone:all'],
             'theme' => [Rule::in(User::THEMES)],
+            'palette' => [Rule::in(User::PALETTES)],
+            // Their own photo can only be chosen once there is one.
+            'background' => [Rule::in($user->background_photo ? User::BACKGROUNDS : array_diff(User::BACKGROUNDS, ['photo']))],
             'day_start_hour' => ['integer', 'between:0,22'],
             // 24 means the timeline runs to midnight.
             'day_end_hour' => ['integer', 'between:1,24'],

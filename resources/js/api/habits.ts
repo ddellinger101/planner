@@ -13,14 +13,9 @@ export type HabitStats = {
     done_total: number;
 };
 
-export type HabitInput = Pick<
-    Habit,
-    'title' | 'routine' | 'category_id' | 'color' | 'target_per_week'
-> & {
-    user_id?: number;
-};
+export type HabitInput = Pick<Habit, 'title' | 'routine' | 'icon' | 'color' | 'target_per_week'>;
 
-/** The colors a habit can be given in place of its category's. */
+/** The colors a habit can be given in place of the one that goes with its icon. */
 export const HABIT_COLORS: { value: string; name: string }[] = [
     { value: '#d64545', name: 'Red' },
     { value: '#e2711d', name: 'Orange' },

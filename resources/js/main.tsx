@@ -1,3 +1,4 @@
+import '@fontsource-variable/fraunces';
 import '@fontsource-variable/nunito';
 import '@fontsource/patrick-hand';
 import { StrictMode } from 'react';

@@ -89,6 +89,7 @@
     display: grid;
     grid-template-areas:
         'journal'
+        'habits'
         'boxes'
         'events'
         'side'
@@ -99,6 +100,7 @@
     @include media-breakpoint-up(md) {
         grid-template-areas:
             'journal timeline'
+            'habits timeline'
             'boxes timeline'
             'side timeline'
             'events timeline';
@@ -108,15 +110,17 @@
     @include media-breakpoint-up(xl) {
         grid-template-areas:
             'journal boxes timeline'
+            'habits boxes timeline'
             'side boxes timeline'
             'events boxes timeline';
-        grid-template-rows: auto auto 1fr;
+        grid-template-rows: auto auto auto 1fr;
         grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr);
     }
 }
 
 .day-journal,
 .day-boxes,
+.day-habits,
 .day-side {
     display: grid;
     gap: 1rem;
@@ -126,6 +130,10 @@
 
 .day-journal {
     grid-area: journal;
+}
+
+.day-habits {
+    grid-area: habits;
 }
 
 .day-boxes {

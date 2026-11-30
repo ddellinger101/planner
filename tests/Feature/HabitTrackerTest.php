@@ -46,21 +46,67 @@ it('decides what today is in the user\'s timezone', function () {
     $this->getJson('/api/habits/stats')->assertJsonPath("{$floss->id}.current_streak", 1);
 });
 
-it('returns an object, filters by person and leaves out other households', function () {
-    $this->getJson('/api/habits/stats')->assertExactJson([]);
-    expect($this->getJson('/api/habits/stats')->getContent())->toBe('{}');
+it('returns an object for no habits at all', function () {
+    expect($this->getJson('/api/habits/stats')->assertOk()->getContent())->toBe('{}');
+});
 
-    $liz = User::factory()->create(['household_id' => $this->user->household_id]);
+it('keeps each person\'s habits from everyone else', function () {
+    $partner = User::factory()->create(['household_id' => $this->user->household_id]);
     $mine = habit();
-    $hers = habit(['user_id' => $liz->id, 'title' => 'Read']);
-    $stranger = User::factory()->create();
-    $theirs = Habit::create([
-        'household_id' => $stranger->household_id, 'user_id' => $stranger->id, 'title' => 'Theirs', 'active_from' => '2026-01-01',
+    $theirs = Habit::withoutGlobalScopes()->create([
+        'household_id' => $partner->household_id, 'user_id' => $partner->id, 'title' => 'Read', 'active_from' => '2026-01-01', 'sort' => 5,
     ]);
+    $range = 'from=2027-01-01&to=2027-01-31';
 
-    expect(array_keys($this->getJson('/api/habits/stats')->json()))->toBe([$mine->id, $hers->id])
-        ->and(array_keys($this->getJson("/api/habits/stats?person={$liz->id}")->json()))->toBe([$hers->id])
-        ->and($theirs->exists)->toBeTrue();
+    // Asking for the other person by name makes no difference.
+    foreach (['', "&person={$partner->id}"] as $extra) {
+        $this->getJson("/api/habits?{$range}{$extra}")->assertJsonPath('*.title', ['Floss']);
+        expect(array_keys($this->getJson("/api/habits/stats?{$range}{$extra}")->json()))->toBe([$mine->id]);
+    }
+
+    $this->patchJson("/api/habits/{$theirs->id}", ['title' => 'Mine now'])->assertNotFound();
+    $this->putJson("/api/habits/{$theirs->id}/checks/2027-01-20", ['done' => true])->assertNotFound();
+    $this->deleteJson("/api/habits/{$theirs->id}")->assertNotFound();
+    $this->postJson('/api/habits/reorder', ['ids' => [$theirs->id]])->assertNoContent();
+    expect(Habit::withoutGlobalScopes()->find($theirs->id)->only(['title', 'sort']))->toBe(['title' => 'Read', 'sort' => 5]);
+
+    // A habit is made for yourself, and given to no one.
+    $id = $this->postJson('/api/habits', ['title' => 'Walk', 'user_id' => $partner->id])->assertCreated()
+        ->assertJsonPath('user_id', $this->user->id)->json('id');
+    $this->patchJson("/api/habits/{$id}", ['user_id' => $partner->id])->assertJsonPath('user_id', $this->user->id);
+});
+
+it('keeps habits out of every category', function () {
+    $category = Category::where('slug', 'health')->value('id');
+    $id = $this->postJson('/api/habits', ['title' => 'Walk', 'category_id' => $category])->assertCreated()
+        ->assertJsonMissingPath('category_id')->json('id');
+
+    expect(Habit::find($id)->category_id)->toBeNull();
+});
+
+it('keeps routine tasks from the other person, in every view', function () {
+    $partner = User::factory()->create(['household_id' => $this->user->household_id]);
+    $make = fn (string $title, ?int $whose, ?string $routine) => Item::create([
+        'household_id' => $this->user->household_id, 'created_by' => $partner->id, 'assignee_user_id' => $whose, 'title' => $title,
+        'category_id' => Category::where('slug', 'home')->value('id'), 'scope' => 'day', 'period_key' => '2027-01-19',
+        'due_date' => '2027-01-19', 'routine' => $routine,
+    ]);
+    $theirs = $make('Their routine', $partner->id, 'morning');
+    $make('Our routine', null, 'morning');
+    $make('My routine', $this->user->id, 'evening');
+    $make('Their errand', $partner->id, null);
+    $seen = ['My routine', 'Our routine', 'Their errand'];
+    $titles = fn (string $url) => collect($this->getJson($url)->assertOk()->json())->pluck('title')->sort()->values()->all();
+
+    expect($titles('/api/items?period_key=2027-01-19'))->toBe($seen)
+        ->and($titles('/api/items?from=2027-01-18&to=2027-01-20'))->toBe($seen)
+        ->and($titles('/api/items/overdue?before=2027-01-20'))->toBe($seen)
+        ->and($titles("/api/items?period_key=2027-01-19&person={$partner->id}"))->toBe(['Our routine', 'Their errand'])
+        ->and($this->getJson('/api/items/summary?period_keys[]=2027-01-19')->json('0.total'))->toBe(3);
+
+    $this->getJson("/api/items/{$theirs->id}")->assertNotFound();
+    $this->patchJson("/api/items/{$theirs->id}", ['status' => 'done'])->assertNotFound();
+    $this->deleteJson("/api/items/{$theirs->id}")->assertNotFound();
 });
 
 it('puts a new habit at the end and reorders on request', function () {
@@ -85,7 +131,7 @@ it('ignores another household\'s habit when reordering', function () {
 
     $this->postJson('/api/habits/reorder', ['ids' => [$theirs->id, $mine->id]])->assertNoContent();
 
-    expect(Habit::withoutGlobalScope('household')->find($theirs->id)->sort)->toBe(5)
+    expect(Habit::withoutGlobalScopes()->find($theirs->id)->sort)->toBe(5)
         ->and($mine->refresh()->sort)->toBe(1);
 });
 
@@ -115,7 +161,7 @@ it('gives a habit a color of its own, and takes it away again', function () {
 
     $this->patchJson("/api/habits/{$floss->id}", ['color' => 'purple'])->assertUnprocessable();
 
-    // Back to its category's color.
+    // Back to the one that goes with its icon.
     $this->patchJson("/api/habits/{$floss->id}", ['color' => null])
         ->assertOk()
         ->assertJsonPath('color', null);

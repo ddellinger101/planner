@@ -150,13 +150,17 @@ class ItemController extends Controller
         return response()->json($item->refresh(), 201);
     }
 
-    public function show(Item $item): JsonResponse
+    public function show(Request $request, Item $item): JsonResponse
     {
+        $this->hideOthersRoutine($request, $item);
+
         return response()->json($item);
     }
 
     public function update(Request $request, Item $item): JsonResponse
     {
+        $this->hideOthersRoutine($request, $item);
+
         $item = $this->recurrence->update(
             $item,
             $this->validated($request, $item),
@@ -169,6 +173,8 @@ class ItemController extends Controller
 
     public function destroy(Request $request, Item $item): Response
     {
+        $this->hideOthersRoutine($request, $item);
+
         $this->recurrence->delete($item, $this->applyTo($request));
 
         return response()->noContent();
@@ -183,6 +189,12 @@ class ItemController extends Controller
      */
     private function forPerson($query, Request $request, array $filters): void
     {
+        // Routines are personal: another person's are never listed, in any view.
+        $query->where(fn ($q) => $q
+            ->whereNull('routine')
+            ->orWhereNull('assignee_user_id')
+            ->orWhere('assignee_user_id', $request->user()->id));
+
         if (($person = $filters['person'] ?? null) !== null) {
             $query->where(fn ($q) => $q->where('assignee_user_id', $person)->orWhereNull('assignee_user_id'));
         }
@@ -196,6 +208,17 @@ class ItemController extends Controller
                 ->orWhereNull('assignee_user_id')
                 ->orWhere('assignee_user_id', $request->user()->id));
         }
+    }
+
+    /** To anyone else, a task in a person's routine doesn't exist. */
+    private function hideOthersRoutine(Request $request, Item $item): void
+    {
+        abort_if(
+            $item->routine !== null
+                && $item->assignee_user_id !== null
+                && $item->assignee_user_id !== $request->user()->id,
+            404,
+        );
     }
 
     /** How far a change to a recurring task reaches. */
@@ -236,6 +259,10 @@ class ItemController extends Controller
             'assignee_user_id' => [
                 'nullable', 'integer',
                 Rule::exists('users', 'id')->where('household_id', $householdId),
+            ],
+            'workout_routine_id' => [
+                'nullable', 'integer',
+                Rule::exists('workout_routines', 'id')->where('user_id', $request->user()->id),
             ],
             'parent_item_id' => [
                 'nullable', 'integer',

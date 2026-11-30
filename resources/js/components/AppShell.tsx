@@ -9,6 +9,7 @@ import {
     Dumbbell,
     Ellipsis,
     Gift,
+    Palette,
     Plus,
     Settings,
     Sun,
@@ -31,6 +32,8 @@ import { EventEditorProvider, type EventDraft } from '@/context/EventEditorConte
 import { ItemEditorProvider } from '@/context/ItemEditorContext';
 import { ParentPromptProvider, ReviewProvider } from '@/context/PlannerContexts';
 import { useSession } from '@/context/SessionContext';
+import Backdrop from './Backdrop';
+import { PaletteSheet } from './PalettePicker';
 import { periodPath } from './PeriodNav';
 import EventSheet, { type EventTarget } from './EventSheet';
 import ItemSheet, { type SheetTarget } from './ItemSheet';
@@ -247,6 +250,8 @@ export default function AppShell() {
     // The rail has room to unfold it in place, and remembers whether you did.
     const [railMore, setRailMore] = useRemembered('rail-more', ['open', 'closed'], 'closed');
     const moreOpen = railMore === 'open';
+    const [colors, setColors] = useState(false);
+    const closeColors = useCallback(() => setColors(false), []);
 
     // A different section starts at its top. Paging between days or weeks keeps
     // your place, so the part of the page you were reading stays in view.
@@ -266,7 +271,13 @@ export default function AppShell() {
     return (
         <ParentPromptProvider value={parentPrompt}>
             <ReviewProvider value={reviewControls}>
-                <div className="shell">
+                <div
+                    className="shell"
+                    data-photo={
+                        user.theme === 'mine' && user.background === 'photo' ? '' : undefined
+                    }
+                >
+                    <Backdrop user={user} />
                     <nav className="rail" aria-label="Main">
                         <span className="rail-brand">
                             <img src="/icons/logo.svg" alt="" width={34} height={34} />
@@ -292,6 +303,17 @@ export default function AppShell() {
                         </button>
                         {moreOpen &&
                             moreLinks.map((link) => <NavItem key={link.label} {...link} />)}
+                        <button
+                            type="button"
+                            className="nav-item-link"
+                            aria-haspopup="dialog"
+                            onClick={() => setColors(true)}
+                        >
+                            <span className="nav-item-icon">
+                                <Palette aria-hidden="true" size={20} />
+                            </span>
+                            Colors
+                        </button>
                     </nav>
 
                     {google.data?.needs_reconnect && pathname !== '/settings' && (
@@ -367,6 +389,8 @@ export default function AppShell() {
                     )}
 
                     <RewardToast />
+
+                    {colors && <PaletteSheet onClose={closeColors} />}
 
                     {sheet && (
                         <ItemSheet

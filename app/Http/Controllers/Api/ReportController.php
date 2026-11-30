@@ -35,7 +35,7 @@ class ReportController extends Controller
             ->orderBy('id')
             ->get()
             ->map(fn (Habit $habit) => [
-                ...$habit->only(['id', 'title', 'routine', 'target_per_week']),
+                ...$habit->only(['id', 'title', 'routine', 'target_per_week', 'icon', 'color']),
                 'active_from' => $habit->active_from->toDateString(),
                 'active_to' => $habit->active_to?->toDateString(),
                 'done' => $habit->checks->map(fn ($check) => $check->date->toDateString()),

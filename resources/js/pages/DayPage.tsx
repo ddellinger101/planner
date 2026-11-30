@@ -22,6 +22,7 @@ import Timeline, { useNowMinutes } from '@/components/day/Timeline';
 import EmptyState from '@/components/EmptyState';
 import DayWorkout from '@/components/workout/DayWorkout';
 import PageHeader from '@/components/PageHeader';
+import PlanLink from '@/components/plan/PlanLink';
 import PeriodNav from '@/components/PeriodNav';
 import { useItemEditor } from '@/context/ItemEditorContext';
 import { usePersonFilter } from '@/context/PersonFilterContext';
@@ -67,6 +68,12 @@ export default function DayPage({ period }: { period: Period }) {
     const routineItems = live(ownItems.data).filter((item) => item.routine !== null);
     const boxItems = live(items.data).filter((item) => item.routine === null);
     const all = [...boxItems, ...routineItems];
+    // Habits are tasks of another kind, and count the same.
+    const ticks = [
+        ...all.map((item) => item.status === 'done'),
+        ...(habits.data ?? []).map((habit) => habit.checks.some((check) => check.done)),
+    ];
+    const ticked = ticks.filter(Boolean).length;
     const health = categories.data?.find((category) => category.slug === 'health');
 
     return (
@@ -83,17 +90,15 @@ export default function DayPage({ period }: { period: Period }) {
                     <div className="day-grid" aria-busy={items.isPending}>
                         <div className="day-journal">
                             <div className="day-progress">
-                                <ProgressRing
-                                    done={all.filter((item) => item.status === 'done').length}
-                                    total={all.length}
-                                />
+                                <ProgressRing done={ticked} total={ticks.length} />
                                 <span className="text-soft small">
-                                    {all.length === 0
+                                    {ticks.length === 0
                                         ? 'A clear day so far.'
-                                        : all.every((item) => item.status === 'done')
+                                        : ticked === ticks.length
                                           ? 'Everything’s done!'
                                           : 'of today’s list done'}
                                 </span>
+                                <PlanLink period={period} />
                             </div>
                             {(importantDates.data ?? []).length > 0 && (
                                 <ul className="date-chips" aria-label="Important dates">
@@ -163,7 +168,7 @@ export default function DayPage({ period }: { period: Period }) {
                             />
                         </div>
 
-                        <div className="day-side">
+                        <div className="day-habits">
                             <Routines
                                 items={routineItems}
                                 habits={habits.data ?? []}
@@ -187,6 +192,9 @@ export default function DayPage({ period }: { period: Period }) {
                                     checkHabit.mutate({ id: habit.id, date, done })
                                 }
                             />
+                        </div>
+
+                        <div className="day-side">
                             <DayWorkout date={date} />
                             <MealPlan date={date} />
                         </div>

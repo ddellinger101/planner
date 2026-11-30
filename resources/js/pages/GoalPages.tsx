@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, History } from 'lucide-react';
+import { History } from 'lucide-react';
 import { Link } from 'react-router';
 import { useCheckHabit, useHabitsBetween, useMeals } from '@/api/day';
 import { eventsFor, useEvents } from '@/api/events';
@@ -21,7 +21,8 @@ import { useReview } from '@/context/PlannerContexts';
 import { usePersonFilter } from '@/context/PersonFilterContext';
 import { useSession } from '@/context/SessionContext';
 import { childPeriods, parsePeriod, type Period } from '@/lib/period';
-import { periodLabel, periodShortName, periodToPlan } from '@/lib/periodLabels';
+import PlanLink from '@/components/plan/PlanLink';
+import { periodLabel, periodShortName } from '@/lib/periodLabels';
 import { useToday } from '@/lib/useCurrentPeriod';
 
 const useCategories = () =>
@@ -56,22 +57,6 @@ function ReviewBanner({ period }: { period: Period }) {
                 Review {name}
             </button>
         </div>
-    );
-}
-
-/** The way into the planning flow from a period's view. */
-function PlanLink({ period }: { period: Period }) {
-    const plan = periodToPlan(period, useToday());
-
-    return (
-        plan && (
-            <Link
-                className="button-ink d-inline-flex align-items-center gap-2"
-                to={`/plan/${plan.period.key}`}
-            >
-                <CalendarCheck aria-hidden="true" size={18} /> {plan.label}
-            </Link>
-        )
     );
 }
 

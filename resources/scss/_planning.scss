@@ -199,6 +199,11 @@
     overflow-x: auto;
     list-style: none;
 
+    // Clear of the page header, which stays put.
+    li {
+        scroll-margin-top: calc(var(--header-height) + 1.5rem);
+    }
+
     button {
         display: inline-flex;
         gap: 0.4rem;
@@ -332,4 +337,47 @@ a.button-ink:hover {
 .plan-star {
     color: var(--star);
     fill: currentColor;
+}
+
+// Planning a day ----------------------------------------------------------------------
+
+.plan-narrow {
+    max-width: 40rem;
+}
+
+.plan-organize {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+.plan-workout-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    padding: 0.3rem 0;
+}
+
+.plan-notice {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+
+    svg {
+        flex: none;
+    }
+}
+
+.plan-reminders {
+    max-width: 46rem;
+
+    li svg {
+        flex: none;
+    }
 }

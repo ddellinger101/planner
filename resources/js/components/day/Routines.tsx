@@ -1,10 +1,11 @@
 import { Repeat } from 'lucide-react';
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { Habit } from '@/api/day';
 import type { HabitStats } from '@/api/habits';
 import type { Item, ItemChanges, Routine } from '@/api/items';
 import type { Category, Member } from '@/api/session';
 import { assigneeOf } from '@/components/CategoryBox';
+import HabitRow from '@/components/habits/HabitRow';
 import Streaks from '@/components/habits/Streaks';
 import TaskRow from '@/components/TaskRow';
 
@@ -64,7 +65,7 @@ export default function Routines({
                 Routines &amp; habits
             </h2>
 
-            <Streaks habits={ordered} stats={stats} categories={categories} compact />
+            <Streaks habits={ordered} stats={stats} compact />
 
             {ordered.length + live.length === 0 && (
                 <p className="category-box-empty">No habits or routine tasks yet.</p>
@@ -72,49 +73,13 @@ export default function Routines({
 
             {ordered.length > 0 && (
                 <ul className="task-list">
-                    {ordered.map((habit) => {
-                        const done = habit.checks.some((check) => check.done);
-
-                        return (
-                            <li
-                                key={habit.id}
-                                className={`cat task-row${done ? ' is-done' : ''}`}
-                                style={
-                                    {
-                                        '--cat': habit.color ?? colorOf(habit.category_id),
-                                    } as CSSProperties
-                                }
-                            >
-                                <button
-                                    type="button"
-                                    role="checkbox"
-                                    aria-checked={done}
-                                    aria-label={habit.title}
-                                    className="check"
-                                    onClick={() => onCheckHabit(habit, !done)}
-                                >
-                                    <span className="check-box is-round">
-                                        <svg
-                                            aria-hidden="true"
-                                            width="16"
-                                            height="16"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="3.5"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        >
-                                            <path d="M5 12.5l4.5 4.5L19 7.5" />
-                                        </svg>
-                                    </span>
-                                </button>
-                                <div className="task-body">
-                                    <span className="task-title">{habit.title}</span>
-                                </div>
-                            </li>
-                        );
-                    })}
+                    {ordered.map((habit) => (
+                        <HabitRow
+                            key={habit.id}
+                            habit={habit}
+                            onCheck={(done) => onCheckHabit(habit, done)}
+                        />
+                    ))}
                 </ul>
             )}
 

@@ -1,7 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, Gift, MapPinOff, Star } from 'lucide-react';
-import { useEffect, useState, type ComponentType, type CSSProperties, type DragEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import {
+    useEffect,
+    useRef,
+    useState,
+    type ComponentType,
+    type CSSProperties,
+    type DragEvent,
+} from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { CHEF_URL, useHabitsBetween, useMeals } from '@/api/day';
 import { eventsFor, useEvents } from '@/api/events';
 import { useCreateItem, useItems, useItemsIn, useUpdateItem, type Item } from '@/api/items';
@@ -17,6 +24,16 @@ import ImportantDates from '@/components/period/ImportantDates';
 import MonthCalendar, { calendarDays } from '@/components/period/MonthCalendar';
 import { WeekMeals } from '@/components/period/WeekExtras';
 import WeekStrip from '@/components/period/WeekStrip';
+import DayReminders from '@/components/plan/DayReminders';
+import {
+    CheckIn,
+    DayDone,
+    Gather,
+    Morning,
+    Organize,
+    WorkoutStep,
+} from '@/components/plan/DaySteps';
+import StepIntro from '@/components/plan/StepIntro';
 import ReviewPeriod from '@/components/review/ReviewPeriod';
 import { ITEM_DRAG_TYPE } from '@/components/TaskRow';
 import { useItemEditor } from '@/context/ItemEditorContext';
@@ -54,20 +71,22 @@ const noun = (scope: Scope) => SCOPE_NAMES[scope].toLowerCase();
 const childScope = (period: Period) => childPeriods(period)[0].scope;
 
 /**
- * Plan a week, month, quarter or year in a few guided steps. Every step saves
+ * Plan a day, week, month, quarter or year in a few guided steps. Every step saves
  * as you go and any of them can be skipped, so leaving halfway loses nothing.
  */
 export default function PlanPage() {
     const { key } = useParams();
     const period = key ? parsePeriod(key) : null;
+    const today = useToday();
 
-    if (!period || period.scope === 'day') {
+    if (!period || (period.scope === 'day' && period.key < today)) {
         return (
             <>
                 <PageHeader showPersonFilter={false}>Not found</PageHeader>
                 <main className="container-fluid page-body">
                     <EmptyState icon={MapPinOff} title="There’s nothing to plan here">
-                        Open a week, month, quarter or year and choose its Plan button.
+                        Open a day, week, month, quarter or year that isn’t over and choose its Plan
+                        button.
                     </EmptyState>
                 </main>
             </>
@@ -81,9 +100,23 @@ export default function PlanPage() {
 function PlanFlow({ period }: StepProps) {
     const today = useToday();
     const navigate = useNavigate();
-    const [step, setStep] = useState(0);
-    const steps = stepsFor(period);
+    const [params, setParams] = useSearchParams();
+    const steps = stepsFor(period, today);
+    // Kept in the address, so coming back from a workout or Settings lands on the same step.
+    const step = Math.max(
+        0,
+        steps.findIndex(({ name }) => name === params.get('step')),
+    );
+    const setStep = (index: number) =>
+        setParams({ step: steps[index].name }, { replace: true, preventScrollReset: true });
     const { Body } = steps[step];
+    const bar = useRef<HTMLOListElement>(null);
+
+    // Bring the step just opened into view, along the bar and from the foot of a long page.
+    useEffect(() => {
+        bar.current?.children[step]?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    }, [step]);
+
     const last = step === steps.length - 1;
     const { title, subtitle } = periodLabel(period);
 
@@ -117,7 +150,7 @@ function PlanFlow({ period }: StepProps) {
                     </select>
                 </div>
 
-                <ol className="plan-steps" aria-label="Planning steps">
+                <ol className="plan-steps" ref={bar} aria-label="Planning steps">
                     {steps.map(({ name }, index) => (
                         <li key={name}>
                             <button
@@ -168,7 +201,7 @@ function PlanFlow({ period }: StepProps) {
     );
 }
 
-function stepsFor(period: Period): Step[] {
+function stepsFor(period: Period, today: string): Step[] {
     const start = [
         { name: 'Capture', Body: Capture },
         { name: 'Review', Body: Review },
@@ -179,6 +212,21 @@ function stepsFor(period: Period): Step[] {
     const pull = { name: 'Pull', Body: Pull };
 
     switch (period.scope) {
+        case 'day':
+            return [
+                // A day that hasn't come has nothing to check in on or check off.
+                ...(period.key === today
+                    ? [
+                          { name: 'Check in', Body: CheckIn },
+                          { name: 'Morning', Body: Morning },
+                      ]
+                    : []),
+                { name: 'Workout', Body: WorkoutStep },
+                { name: 'Gather', Body: Gather },
+                { name: 'Organize', Body: Organize },
+                { name: 'Reminders', Body: DayReminders },
+                { name: 'Done', Body: DayDone },
+            ];
         case 'week':
             return [
                 ...start,
@@ -196,15 +244,6 @@ function stepsFor(period: Period): Step[] {
             // A year has nothing above it to pull from.
             return [...start, { name: 'Goals', Body: YearGoals }, big3, place, done];
     }
-}
-
-function StepIntro({ title, children }: { title: string; children: string }) {
-    return (
-        <>
-            <h2 className="font-display h3 mb-1">{title}</h2>
-            <p className="text-soft">{children}</p>
-        </>
-    );
 }
 
 const useCategories = () =>
