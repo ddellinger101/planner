@@ -11,8 +11,6 @@ export type JournalEntry = {
     minutes: number | null;
     /** The period the entry was written for. */
     period_key: string;
-    /** True for an affirmation shown from an earlier day. */
-    carried: boolean;
 };
 
 export function useJournal(periodKey: string) {
@@ -52,7 +50,6 @@ export function useSaveJournal(periodKey: string) {
                     body: body ?? null,
                     minutes: minutes ?? null,
                     period_key: periodKey,
-                    carried: false,
                 },
             ]);
 
@@ -60,7 +57,6 @@ export function useSaveJournal(periodKey: string) {
         },
         onError: (_error, _entry, context) =>
             queryClient.setQueryData(['journal', periodKey], context?.previous),
-        // Later days may be showing this affirmation as a carried one.
         onSettled: () => queryClient.invalidateQueries({ queryKey: ['journal'] }),
     });
 }

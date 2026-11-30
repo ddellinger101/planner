@@ -450,10 +450,10 @@ describe('planning a week', () => {
         );
     });
 
-    it('rejects a day, or a key that isn’t a period', async () => {
+    it('rejects a day that is over, or a key that isn’t a period', async () => {
         mockApi(signedIn());
 
-        const { unmount } = renderApp('/plan/2027-01-04');
+        const { unmount } = renderApp('/plan/2026-01-05');
         expect(
             await screen.findByRole('heading', { name: 'There’s nothing to plan here' }),
         ).toBeInTheDocument();

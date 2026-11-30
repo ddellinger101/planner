@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Event;
 use App\Models\Habit;
 use App\Models\HabitCheck;
 use App\Models\Item;
@@ -358,3 +359,84 @@ it('prints a key pair for the server', function () {
         ->expectsOutputToContain('VAPID_PRIVATE_KEY=')
         ->assertSuccessful();
 })->skip(PHP_OS_FAMILY === 'Windows', 'OpenSSL on Windows often has no configuration to make EC keys with.');
+
+describe('reminders chosen one by one', function () {
+    $set = fn (array $body) => test()->putJson('/api/reminders', ['date' => '2027-01-04', ...$body]);
+    $event = fn (User $user, array $extra = []) => Event::create([
+        'household_id' => $user->household_id, 'owner_user_id' => $user->id, 'title' => 'Dentist', 'all_day' => false,
+        'starts_at' => CarbonImmutable::parse('2027-01-04 14:00', 'America/New_York')->utc(),
+        'ends_at' => CarbonImmutable::parse('2027-01-04 15:00', 'America/New_York')->utc(), ...$extra,
+    ]);
+
+    it('replaces the usual lead time, and can be changed after one was sent', function () use ($set) {
+        $task = dayTask($this->user);
+        $set(['item_id' => $task->id, 'mode' => 'before', 'minutes' => 60])->assertOk();
+
+        remindAt('2027-01-04 14:29');
+        expect($this->push->sent)->toHaveCount(0);
+        remindAt('2027-01-04 14:30');
+        remindAt('2027-01-04 15:20');
+        expect($this->push->sent)->toHaveCount(1);
+
+        $set(['item_id' => $task->id, 'mode' => 'before', 'minutes' => 5])->assertOk();
+        remindAt('2027-01-04 15:25');
+        expect($this->push->sent)->toHaveCount(2);
+    });
+
+    it('can be off for one task, or on when the usual reminders are off', function () use ($set) {
+        $quiet = dayTask($this->user, ['title' => 'Quiet']);
+        $set(['item_id' => $quiet->id, 'mode' => 'off'])->assertOk();
+        remindAt('2027-01-04 15:25');
+        expect($this->push->sent)->toHaveCount(0);
+
+        $this->patchJson('/api/notifications', ['tasks' => false])->assertOk();
+        $set(['item_id' => $quiet->id, 'mode' => 'before', 'minutes' => 5])->assertOk();
+        remindAt('2027-01-04 15:26');
+        expect($this->push->sent)->toHaveCount(1);
+    });
+
+    it('reminds of an untimed task at a time of day', function () use ($set) {
+        $task = dayTask($this->user, ['due_time' => null]);
+        $set(['item_id' => $task->id, 'mode' => 'at', 'time' => '12:15'])->assertOk();
+
+        remindAt('2027-01-04 12:14');
+        expect($this->push->sent)->toHaveCount(0);
+        remindAt('2027-01-04 12:15');
+        remindAt('2027-01-04 12:16');
+        expect($this->push->sent)->toHaveCount(1);
+    });
+
+    it('reminds of events only when asked', function () use ($set, $event) {
+        $timed = $event($this->user);
+        $allDay = $event($this->user, ['title' => 'Fair', 'all_day' => true, 'starts_at' => null, 'ends_at' => null, 'starts_on' => '2027-01-03', 'ends_on' => '2027-01-05']);
+
+        remindAt('2027-01-04 13:55');
+        expect($this->push->sent)->toHaveCount(0);
+
+        $set(['event_id' => $timed->id, 'mode' => 'before', 'minutes' => 10])->assertOk();
+        $set(['event_id' => $allDay->id, 'mode' => 'at', 'time' => '16:00'])->assertOk();
+        remindAt('2027-01-04 13:56');
+        expect($this->push->sent)->toHaveCount(1);
+        remindAt('2027-01-04 16:00');
+        remindAt('2027-01-05 16:00');
+        expect($this->push->sent)->toHaveCount(2);
+    });
+
+    it('is personal, can be forgotten, and checks whose things they are', function () use ($set, $event) {
+        $task = dayTask($this->user, ['assignee_user_id' => null]);
+        $set(['item_id' => $task->id, 'mode' => 'off'])->assertOk();
+        $this->getJson('/api/reminders?date=2027-01-04')->assertJsonCount(1)->assertJsonPath('0.mode', 'off');
+
+        $set(['item_id' => $task->id, 'mode' => 'default'])->assertOk();
+        $this->getJson('/api/reminders?date=2027-01-04')->assertJsonCount(0);
+
+        $set(['item_id' => $task->id, 'mode' => 'off'])->assertOk();
+        $this->actingAs(User::factory()->create(['household_id' => $this->user->household_id]));
+        $this->getJson('/api/reminders?date=2027-01-04')->assertJsonCount(0);
+
+        $stranger = User::factory()->create();
+        $set(['item_id' => dayTask($stranger)->id, 'mode' => 'off'])->assertJsonValidationErrors('item_id');
+        $set(['event_id' => $event($stranger)->id, 'mode' => 'off'])->assertJsonValidationErrors('event_id');
+        $set(['mode' => 'off'])->assertJsonValidationErrors('item_id');
+    });
+});

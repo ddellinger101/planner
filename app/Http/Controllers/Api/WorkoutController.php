@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ItemStatus;
 use App\Enums\WorkoutType;
 use App\Http\Controllers\Controller;
 use App\Models\Exercise;
+use App\Models\Item;
 use App\Models\User;
 use App\Models\Workout;
 use App\Models\WorkoutRoutine;
@@ -162,7 +164,19 @@ class WorkoutController extends Controller
             ])->save();
         });
 
-        return response()->json($this->present($user, $workout->refresh()));
+        $workout->refresh();
+
+        // The task that put it on the day is done too.
+        if ($finished && $workout->workout_routine_id !== null) {
+            Item::where('workout_routine_id', $workout->workout_routine_id)
+                ->where('assignee_user_id', $user->id)
+                ->where('status', ItemStatus::Open)
+                ->where('period_key', $workout->date->toDateString())
+                ->get()
+                ->each(fn (Item $item) => $item->update(['status' => ItemStatus::Done]));
+        }
+
+        return response()->json($this->present($user, $workout));
     }
 
     public function destroy(Request $request, int $workout): Response

@@ -41,6 +41,8 @@ export type Item = {
     carried_from_item_id: number | null;
     /** How many periods this goal has rolled over from, since it was last reworded. */
     times_carried: number;
+    /** The workout this task stands for; finishing that workout checks it off. */
+    workout_routine_id?: number | null;
     sort: number;
     created_by: number;
     /** null means the item belongs to both people. */
@@ -65,7 +67,7 @@ type Editable = Pick<
 
 export type NewItem = Pick<Item, 'title' | 'category_id' | 'scope' | 'period_key'> &
     Partial<Omit<Editable, 'status' | 'sort'>> &
-    Partial<Pick<Item, 'parent_item_id'>>;
+    Partial<Pick<Item, 'parent_item_id' | 'workout_routine_id'>>;
 
 export type ItemChanges = Partial<Editable>;
 

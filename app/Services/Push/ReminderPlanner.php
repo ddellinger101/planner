@@ -5,8 +5,10 @@ namespace App\Services\Push;
 use App\Enums\ItemStatus;
 use App\Enums\RewardStatus;
 use App\Enums\Scope;
+use App\Models\Event;
 use App\Models\Habit;
 use App\Models\Item;
+use App\Models\Reminder;
 use App\Models\Reward;
 use App\Models\User;
 use App\Support\NotificationPreferences;
@@ -38,9 +40,8 @@ class ReminderPlanner
             $local = $now->setTimezone($user->timezone);
             $preferences = NotificationPreferences::for($user);
 
-            if ($preferences['tasks']) {
-                $this->tasks($user, $local, (int) $preferences['task_lead_minutes']);
-            }
+            $this->tasks($user, $local, $preferences['tasks'] ? (int) $preferences['task_lead_minutes'] : null);
+            $this->events($user, $local);
 
             foreach (['morning', 'evening'] as $routine) {
                 if ($preferences[$routine] && $this->isTime($local, $preferences["{$routine}_time"])) {
@@ -72,33 +73,106 @@ class ReminderPlanner
         }
     }
 
-    /** A reminder shortly before each of today's tasks that has a time. */
-    private function tasks(User $user, CarbonImmutable $local, int $lead): void
+    /**
+     * Today's tasks: at the moment chosen for each, or shortly before those
+     * with a time if nothing was chosen. A null lead means only what was chosen.
+     */
+    private function tasks(User $user, CarbonImmutable $local, ?int $lead): void
     {
         $today = $local->toDateString();
+        $reminders = Reminder::where('user_id', $user->id)->whereNotNull('item_id')
+            ->whereIn('item_id', fn ($q) => $q->select('id')->from('items')->whereDate('due_date', $today))
+            ->get()->keyBy('item_id');
 
         $tasks = $this->mine(Item::withoutGlobalScope('household'), $user)
             ->where('scope', Scope::Day)
             ->where('status', ItemStatus::Open)
             ->whereDate('due_date', $today)
-            ->whereNotNull('due_time')
             ->get();
 
         foreach ($tasks as $task) {
-            $time = substr((string) $task->getRawOriginal('due_time'), 0, 5);
-            $due = CarbonImmutable::parse("{$today} {$time}", $user->timezone);
+            $chosen = $reminders->get($task->id);
+            $due = $task->due_time === null ? null : CarbonImmutable::parse("{$today} {$task->due_time}", $user->timezone);
 
-            // From the lead time until the task starts; after that it is too late to be a reminder.
-            if ($local->lt($due->subMinutes($lead)) || $local->gt($due)) {
+            $this->remind(
+                $user, $local, 'task_reminder', "task:{$task->id}", $task->title, $due,
+                // A task given a time since goes by its time again.
+                $chosen?->mode === 'at' && $due !== null ? null : $chosen,
+                $lead, $task->id,
+            );
+        }
+    }
+
+    /** Today's calendar events, for which a reminder was asked. */
+    private function events(User $user, CarbonImmutable $local): void
+    {
+        $reminders = Reminder::where('user_id', $user->id)->whereNotNull('event_id')
+            ->where('mode', '!=', 'off')
+            ->whereDate('date', '>=', $local->subDay()->toDateString())
+            ->get()->keyBy('event_id');
+
+        if ($reminders->isEmpty()) {
+            return;
+        }
+
+        $events = Event::withoutGlobalScope('household')
+            ->where('household_id', $user->household_id)
+            ->whereIn('id', $reminders->keys())
+            ->where(fn (Builder $q) => $q->whereNull('google_calendar_id')
+                ->orWhereNotIn('google_calendar_id', $user->hiddenCalendars()->select('google_calendars.id')))
+            ->get();
+
+        foreach ($events as $event) {
+            $chosen = $reminders->get($event->id);
+
+            // A time of day is for the day it was set on.
+            if ($chosen->mode === 'at' && $chosen->date->toDateString() !== $local->toDateString()) {
                 continue;
             }
 
-            $this->notifier->notifyOnce($user, 'task_reminder', "task:{$task->id}:{$today}T{$time}", [
-                'title' => $task->title,
-                'body' => $local->gte($due->subMinute()) ? 'Now' : 'At '.$due->format('g:i A'),
-                'url' => "/day/{$today}",
-            ], $task->id);
+            $start = $event->all_day ? null : $event->starts_at->toImmutable()->setTimezone($user->timezone);
+
+            $this->remind($user, $local, 'event_reminder', "event:{$event->id}", $event->title, $start, $chosen, null);
         }
+    }
+
+    /** Send one reminder if its moment has come. */
+    private function remind(
+        User $user, CarbonImmutable $local, string $type, string $key, string $title,
+        ?CarbonImmutable $start, ?Reminder $chosen, ?int $lead, ?int $itemId = null,
+    ): void {
+        if ($chosen?->mode === 'off') {
+            return;
+        }
+
+        $today = $local->toDateString();
+
+        if ($chosen?->mode === 'at') {
+            if ($this->isTime($local, $chosen->time)) {
+                $this->notifier->notifyOnce($user, $type, "{$key}:{$today}@{$chosen->time}", [
+                    'title' => $title,
+                    'body' => $start === null ? 'Today' : 'At '.$start->format('g:i A'),
+                    'url' => "/day/{$today}",
+                ], $itemId);
+            }
+
+            return;
+        }
+
+        $minutes = $chosen->minutes ?? $lead;
+
+        // From the lead time until it starts; after that it is too late to be a reminder.
+        if ($start === null || $minutes === null || $local->lt($start->subMinutes($minutes)) || $local->gt($start)) {
+            return;
+        }
+
+        $suffix = $chosen === null ? '' : ":{$minutes}";
+
+        $this->notifier->notifyOnce($user, $type, "{$key}:{$start->format('Y-m-d\TH:i')}{$suffix}", [
+            'title' => $title,
+            'body' => $local->gte($start->subMinute()) ? 'Now' : 'At '.$start->format('g:i A'),
+            'url' => "/day/{$start->toDateString()}",
+        ], $itemId);
     }
 
     /** A nudge for the morning or evening routine, if anything in it is still to do. */

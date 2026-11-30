@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\JournalController;
 use App\Http\Controllers\Api\MealController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ReminderController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\RewardController;
@@ -55,6 +56,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notifications/subscriptions', [NotificationController::class, 'subscribe']);
     Route::delete('/notifications/subscriptions', [NotificationController::class, 'unsubscribe']);
     Route::post('/notifications/test', [NotificationController::class, 'test']);
+    Route::get('/reminders', [ReminderController::class, 'index']);
+    Route::put('/reminders', [ReminderController::class, 'update']);
+
     Route::get('/meals', [MealController::class, 'index']);
     Route::put('/meals', [MealController::class, 'update']);
 

@@ -145,6 +145,7 @@ export const signedIn = (items: Item[] = []): Record<string, Handler> => ({
     'GET /api/google': { body: notConnected },
     'GET /api/events': { body: [] },
     'GET /api/notifications': { body: notificationsOff },
+    'GET /api/reminders': { body: [] },
     'GET /api/workouts': { body: { active: null, recent: [] } },
     'GET /api/workout-routines': { body: [] },
     'GET /api/reports/routines': { body: { habits: [] } },

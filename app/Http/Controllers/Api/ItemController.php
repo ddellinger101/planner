@@ -237,6 +237,10 @@ class ItemController extends Controller
                 'nullable', 'integer',
                 Rule::exists('users', 'id')->where('household_id', $householdId),
             ],
+            'workout_routine_id' => [
+                'nullable', 'integer',
+                Rule::exists('workout_routines', 'id')->where('user_id', $request->user()->id),
+            ],
             'parent_item_id' => [
                 'nullable', 'integer',
                 Rule::exists('items', 'id')->where('household_id', $householdId)->whereNull('deleted_at'),

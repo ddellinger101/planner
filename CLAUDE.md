@@ -35,7 +35,7 @@ What each view carries over from the book:
 - Saturday and Sunday use the normal Day view. Notes and Shopping List are dropped.
 
 Beyond the book: checkboxes everywhere, optional times on tasks, recurring and starred tasks,
-morning/evening routines and a habit tracker, affirmation carry-over, period rollover review,
+morning/evening routines and a habit tracker, period rollover review,
 a weekly planning flow, weight tracking, rewards, a Brain Dump page, push notifications, two-way
 Google Tasks and Google Calendar sync, and meals read from Chef (https://chef.dustindellinger.com)
 through its "Menu" Google Calendar. The planner never writes meals.
@@ -150,8 +150,12 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   period, even with items left open.
 - A goal pulled from a larger period, and one placed in a smaller period or on a day, point at
   their source with `parent_item_id`. Finishing one offers to finish the source (`ParentPrompt`).
-- The planning flow (`PlanPage.tsx`, `/plan/<key>`) covers weeks, months, quarters and years;
-  `stepsFor` lists each one's steps. Planning is done ahead, so a period view's button opens the
+- A day's planning steps are in `components/plan/` and cover your own day. Check in and
+  Morning are for today only. A workout added there is a task with `workout_routine_id`, and
+  finishing that workout checks it off. `reminders` holds one person's choice for one task or
+  event; without one, a task follows Settings and an event has no reminder.
+- The planning flow (`PlanPage.tsx`, `/plan/<key>`) covers days, weeks, months, quarters and years;
+  `stepsFor` lists each one's steps. Except for a day, planning is done ahead, so a period view's button opens the
   following period (`periodToPlan`). Its copy names periods ("Week 45") rather than saying "this
   week", which would read wrong on the Sunday before.
 - Habit streaks and 30-day completion are computed in `app/Support/HabitStats.php`: daily

@@ -24,7 +24,6 @@ describe('journal', () => {
                         type: 'gratitude',
                         minutes: null,
                         period_key: '2027-01-04',
-                        carried: false,
                         ...(body as object),
                     },
                 ];
@@ -93,7 +92,6 @@ describe('journal', () => {
                         body: 'Coffee',
                         minutes: null,
                         period_key: '2027-01-04',
-                        carried: false,
                     },
                 ],
             },
@@ -113,44 +111,6 @@ describe('journal', () => {
 
         expect(calls.some((call) => call.method === 'PUT')).toBe(false);
         expect(line).toHaveTextContent('Coffee');
-    });
-
-    it('shows a carried affirmation, says where it came from, and keeps it once saved', async () => {
-        const { calls } = mockApi({
-            ...signedIn(),
-            'GET /api/journal': {
-                body: [
-                    {
-                        type: 'affirmation',
-                        body: 'I finish what I start',
-                        minutes: null,
-                        period_key: '2027-01-04',
-                        carried: true,
-                    },
-                ],
-            },
-            'PUT /api/journal/2027-01-06/affirmation': ({ body }) => ({ body }),
-        });
-
-        renderApp('/day/2027-01-06');
-        const line = await screen.findByRole('button', { name: /Affirmation/ });
-
-        await waitFor(() => expect(line).toHaveTextContent('I finish what I start'));
-        expect(screen.getByText('Carried from Mon, Jan 4')).toBeInTheDocument();
-
-        // Just looking at it saves nothing.
-        await userEvent.click(line);
-        await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-        expect(calls.some((call) => call.method === 'PUT')).toBe(false);
-
-        // Saving it unchanged makes it this day's own.
-        await userEvent.click(line);
-        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-        await waitFor(() =>
-            expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
-                body: 'I finish what I start',
-            }),
-        );
     });
 
     it('records meditation minutes', async () => {

@@ -22,6 +22,7 @@ import Timeline, { useNowMinutes } from '@/components/day/Timeline';
 import EmptyState from '@/components/EmptyState';
 import DayWorkout from '@/components/workout/DayWorkout';
 import PageHeader from '@/components/PageHeader';
+import PlanLink from '@/components/plan/PlanLink';
 import PeriodNav from '@/components/PeriodNav';
 import { useItemEditor } from '@/context/ItemEditorContext';
 import { usePersonFilter } from '@/context/PersonFilterContext';
@@ -94,6 +95,7 @@ export default function DayPage({ period }: { period: Period }) {
                                           ? 'Everything’s done!'
                                           : 'of today’s list done'}
                                 </span>
+                                <PlanLink period={period} />
                             </div>
                             {(importantDates.data ?? []).length > 0 && (
                                 <ul className="date-chips" aria-label="Important dates">

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Exercise;
+use App\Models\Item;
 use App\Models\User;
 use App\Models\Workout;
 use App\Services\ExerciseCatalog;
@@ -159,4 +160,23 @@ it('keeps a workout and reports it when its routine is deleted', function () use
         ->assertJsonPath('0.type', 'push')
         ->assertJsonPath('0.sets.0.muscle', 'chest')
         ->assertJsonPath('0.sets.0.reps', 8);
+});
+
+it('checks off the task that put a workout on the day', function () use ($done) {
+    $routine = routine(['exercise_id' => $this->bench->id]);
+    $add = fn (string $date) => $this->postJson('/api/items', [
+        'title' => 'Workout: Push', 'category_id' => 1, 'scope' => 'day', 'period_key' => $date, 'workout_routine_id' => $routine['id'],
+    ])->assertCreated()->json('id');
+    $today = $add('2027-01-20');
+    $later = $add('2027-01-22');
+
+    lift($routine, [$done(100, 8)]);
+
+    expect(Item::find($today)->status->value)->toBe('done')
+        ->and(Item::find($later)->status->value)->toBe('open');
+
+    signIn();
+    $this->postJson('/api/items', [
+        'title' => 'Theirs', 'category_id' => 1, 'scope' => 'day', 'period_key' => '2027-01-20', 'workout_routine_id' => $routine['id'],
+    ])->assertJsonValidationErrors('workout_routine_id');
 });
