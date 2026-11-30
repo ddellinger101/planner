@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\BackgroundController;
 use App\Http\Controllers\Api\BrainDumpController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\ExerciseController;
@@ -36,6 +37,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('events', EventController::class)->except('show');
 
     Route::patch('/me', [MeController::class, 'update']);
+    Route::get('/me/background', [BackgroundController::class, 'show']);
+    Route::post('/me/background', [BackgroundController::class, 'store']);
+    Route::delete('/me/background', [BackgroundController::class, 'destroy']);
 
     Route::get('/items/overdue', [ItemController::class, 'overdue']);
     Route::get('/items/summary', [ItemController::class, 'summary']);

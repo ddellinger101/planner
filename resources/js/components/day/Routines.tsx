@@ -65,7 +65,7 @@ export default function Routines({
                 Routines &amp; habits
             </h2>
 
-            <Streaks habits={ordered} stats={stats} categories={categories} compact />
+            <Streaks habits={ordered} stats={stats} compact />
 
             {ordered.length + live.length === 0 && (
                 <p className="category-box-empty">No habits or routine tasks yet.</p>
@@ -77,7 +77,6 @@ export default function Routines({
                         <HabitRow
                             key={habit.id}
                             habit={habit}
-                            color={colorOf(habit.category_id)}
                             onCheck={(done) => onCheckHabit(habit, done)}
                         />
                     ))}

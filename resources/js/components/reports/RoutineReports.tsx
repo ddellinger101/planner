@@ -1,7 +1,9 @@
+import { habitColor } from '@/lib/habitIcons';
 import { Link } from 'react-router';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useReportSettings, useRoutineReport, useSaveReportSettings } from '@/api/reports';
 import EmptyState from '@/components/EmptyState';
+import { HabitMedallion } from '@/components/Medallion';
 import {
     completion,
     isFull,
@@ -186,6 +188,42 @@ export default function RoutineReports() {
                 <Stat label={nouns} value={String(fullDays)} note={`of ${days.length} days`} />
                 <Stat label="Completion" value={overall === null ? '—' : percent(overall)} />
             </div>
+
+            <section className="planner-card p-3 mt-3" aria-label="Each habit">
+                <ul className="habit-rings">
+                    {report.data.habits.map((one, index) => {
+                        const value = habits[index].value;
+
+                        return (
+                            <li
+                                key={one.id}
+                                className="cat"
+                                style={
+                                    {
+                                        '--cat': habitColor(one),
+                                    } as CSSProperties
+                                }
+                            >
+                                <button
+                                    type="button"
+                                    aria-pressed={scope === one.id}
+                                    onClick={() => setScope(scope === one.id ? 'all' : one.id)}
+                                >
+                                    <HabitMedallion
+                                        habit={one}
+                                        size="large"
+                                        ring={(value ?? 0) / 100}
+                                    />
+                                    <span className="ring-value">
+                                        {value === null ? '—' : percent(value)}
+                                    </span>
+                                    {one.title}
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
 
             <section className="planner-card p-3 mt-3" aria-label="Routines graph">
                 <div className="report-controls">

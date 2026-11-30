@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { habitColor } from '@/lib/habitIcons';
 import {
     ArrowDown,
     ArrowUp,
@@ -23,14 +24,14 @@ import {
     type HabitStats,
 } from '@/api/habits';
 import type { Routine } from '@/api/items';
-import { fetchCategories, type Category } from '@/api/session';
+import { fetchCategories } from '@/api/session';
 import HabitSheet, { type HabitTarget } from '@/components/habits/HabitSheet';
 import RadialTracker from '@/components/habits/RadialTracker';
 import Streaks from '@/components/habits/Streaks';
+import { HabitMedallion } from '@/components/Medallion';
 import PageHeader from '@/components/PageHeader';
 import { RoutineGrid } from '@/components/period/WeekExtras';
 import { useItemEditor } from '@/context/ItemEditorContext';
-import { useShowsOwners } from '@/context/PersonFilterContext';
 import { useSession } from '@/context/SessionContext';
 import { nextPeriod, periodFromDate, previousPeriod, type Period } from '@/lib/period';
 import { periodName } from '@/lib/periodLabels';
@@ -93,13 +94,8 @@ export default function RoutinesPage() {
                     className="planner-card p-3 habit-glance"
                     aria-label={`Habits in ${periodName(month)}`}
                 >
-                    <RadialTracker
-                        month={month}
-                        habits={monthHabits.data ?? []}
-                        categories={categories}
-                        today={today}
-                    />
-                    <Streaks habits={all} stats={stats.data ?? {}} categories={categories} />
+                    <RadialTracker month={month} habits={monthHabits.data ?? []} today={today} />
+                    <Streaks habits={all} stats={stats.data ?? {}} />
                 </section>
 
                 <h2 className="font-display section-heading">Your routines</h2>
@@ -110,7 +106,6 @@ export default function RoutinesPage() {
                                 {...section}
                                 habits={all.filter((habit) => habit.routine === section.routine)}
                                 stats={stats.data ?? {}}
-                                categories={categories}
                                 onAdd={() => setSheet({ kind: 'create', routine: section.routine })}
                                 onEdit={(habit) => setSheet({ kind: 'edit', habit })}
                                 onMove={move}
@@ -189,7 +184,6 @@ type EditorProps = {
     icon: LucideIcon;
     habits: Habit[];
     stats: Record<number, HabitStats>;
-    categories: Category[];
     onAdd: () => void;
     onEdit: (habit: Habit) => void;
     onMove: (habit: Habit, direction: -1 | 1) => void;
@@ -202,21 +196,10 @@ function RoutineEditor({
     icon: Icon,
     habits,
     stats,
-    categories,
     onAdd,
     onEdit,
     onMove,
 }: EditorProps) {
-    const { household } = useSession();
-    const colorOf = (habit: Habit) =>
-        habit.color ?? categories.find((category) => category.id === habit.category_id)?.color;
-    // Habits here are always your own, so whose they are only matters in the Both view.
-    const showsOwners = useShowsOwners();
-    const ownerOf = (habit: Habit) =>
-        showsOwners && household.members.length > 1
-            ? household.members.find((member) => member.id === habit.user_id)
-            : undefined;
-
     return (
         <section
             className="planner-card routine-editor h-100"
@@ -233,33 +216,16 @@ function RoutineEditor({
                 <ol className="habit-list">
                     {habits.map((habit, index) => {
                         const habitStats = stats[habit.id];
-                        const owner = ownerOf(habit);
 
                         return (
                             <li
                                 key={habit.id}
                                 className="cat"
-                                style={{ '--cat': colorOf(habit) } as CSSProperties}
+                                style={{ '--cat': habitColor(habit) } as CSSProperties}
                             >
-                                <span className="radial-swatch" aria-hidden="true" />
+                                <HabitMedallion habit={habit} />
                                 <span className="habit-list-body">
-                                    <span className="habit-list-title">
-                                        {habit.title}
-                                        {owner && (
-                                            <span
-                                                className="person-dot"
-                                                style={{ '--person': owner.color } as CSSProperties}
-                                                title={owner.name}
-                                            >
-                                                <span aria-hidden="true">
-                                                    {owner.name.charAt(0)}
-                                                </span>
-                                                <span className="visually-hidden">
-                                                    {owner.name}’s habit
-                                                </span>
-                                            </span>
-                                        )}
-                                    </span>
+                                    <span className="habit-list-title">{habit.title}</span>
                                     <span className="habit-list-stats">
                                         {habit.target_per_week >= 7
                                             ? 'Every day'
@@ -369,7 +335,6 @@ export function MonthHabits({ month }: { month: Period }) {
     // Routines and habits are personal: always your own, whatever view is chosen.
     const person = useSession().user.id;
     const today = useToday();
-    const categories = useQuery({ queryKey: ['categories'], queryFn: fetchCategories }).data ?? [];
     const habits = useHabitsBetween(month.start, month.end, person);
 
     return (
@@ -378,12 +343,7 @@ export function MonthHabits({ month }: { month: Period }) {
                 <Flame aria-hidden="true" size={20} />
                 Habits this month
             </h2>
-            <RadialTracker
-                month={month}
-                habits={habits.data ?? []}
-                categories={categories}
-                today={today}
-            />
+            <RadialTracker month={month} habits={habits.data ?? []} today={today} />
         </section>
     );
 }

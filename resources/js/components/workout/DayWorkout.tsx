@@ -1,6 +1,7 @@
 import { Check, Dumbbell } from 'lucide-react';
 import { Link } from 'react-router';
 import { useWorkoutRoutines, useWorkouts } from '@/api/workouts';
+import { WorkoutMedallion } from '@/components/Medallion';
 import { weekdayOf } from '@/lib/reports';
 import { useToday } from '@/lib/useCurrentPeriod';
 
@@ -34,7 +35,9 @@ export default function DayWorkout({ date }: { date: string }) {
             <ul className="workout-links">
                 {active && (
                     <li>
-                        <strong>{active.name}</strong>
+                        <strong>
+                            <WorkoutMedallion type={active.type} /> {active.name}
+                        </strong>
                         <Link className="button-ink is-small" to={`/workout/${active.id}`}>
                             Resume
                         </Link>
@@ -42,7 +45,8 @@ export default function DayWorkout({ date }: { date: string }) {
                 )}
                 {done.map((workout) => (
                     <li key={`done-${workout.id}`}>
-                        <span>
+                        <span className="workout-name">
+                            <WorkoutMedallion type={workout.type} />
                             <Check aria-hidden="true" size={16} /> {workout.name}
                             <span className="visually-hidden"> done</span>
                         </span>
@@ -53,7 +57,9 @@ export default function DayWorkout({ date }: { date: string }) {
                 ))}
                 {planned.map((routine) => (
                     <li key={routine.id}>
-                        <strong>{routine.name}</strong>
+                        <strong>
+                            <WorkoutMedallion type={routine.type} /> {routine.name}
+                        </strong>
                         {date === today && !active ? (
                             <Link
                                 className="button-ink is-small"

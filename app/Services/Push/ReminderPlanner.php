@@ -187,7 +187,7 @@ class ReminderPlanner
             ->whereDate('due_date', $today)
             ->count();
 
-        $habits = Habit::withoutGlobalScope('household')
+        $habits = Habit::withoutGlobalScopes()
             ->where('user_id', $user->id)
             ->where('routine', $routine)
             ->where(fn (Builder $q) => $q->whereNull('active_from')->orWhereDate('active_from', '<=', $today))

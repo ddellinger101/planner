@@ -1,13 +1,13 @@
 import { Flame } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { createElement, type CSSProperties } from 'react';
 import type { Habit } from '@/api/day';
 import type { HabitStats } from '@/api/habits';
-import type { Category } from '@/api/session';
+import { HabitMedallion } from '@/components/Medallion';
+import { iconOf, habitColor } from '@/lib/habitIcons';
 
 type Props = {
     habits: Habit[];
     stats: Record<number, HabitStats>;
-    categories: Category[];
     /** The small version, for sitting above a checklist: just the count and the name. */
     compact?: boolean;
 };
@@ -16,9 +16,7 @@ type Props = {
  * How long each habit has been kept up, as of now: the longest run first.
  * These are today's figures, whichever period the page around them shows.
  */
-export default function Streaks({ habits, stats, categories, compact = false }: Props) {
-    const colorOf = (habit: Habit) =>
-        habit.color ?? categories.find((category) => category.id === habit.category_id)?.color;
+export default function Streaks({ habits, stats, compact = false }: Props) {
     const streaks = habits
         .flatMap((habit) => (stats[habit.id] ? [{ habit, ...stats[habit.id] }] : []))
         // Longest first, counting a week as seven days so the two kinds compare.
@@ -38,8 +36,17 @@ export default function Streaks({ habits, stats, categories, compact = false }: 
                     <li
                         key={habit.id}
                         className={`streak-tile cat${current_streak === 0 ? ' is-idle' : ''}`}
-                        style={{ '--cat': colorOf(habit) } as CSSProperties}
+                        style={{ '--cat': habitColor(habit) } as CSSProperties}
                     >
+                        <HabitMedallion
+                            habit={habit}
+                            size={compact ? 'medium' : 'large'}
+                            ring={best_streak > 0 ? current_streak / best_streak : 0}
+                        />
+                        {createElement(iconOf(habit), {
+                            className: 'streak-ghost',
+                            'aria-hidden': true,
+                        })}
                         <span className="streak-count">
                             <Flame aria-hidden="true" size={compact ? 14 : 22} />
                             {current_streak}

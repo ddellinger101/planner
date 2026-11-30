@@ -9,6 +9,7 @@ import {
     type WorkoutRoutine,
 } from '@/api/workouts';
 import EmptyState from '@/components/EmptyState';
+import { WorkoutMedallion } from '@/components/Medallion';
 import PageHeader from '@/components/PageHeader';
 import RoutineSheet from '@/components/workout/RoutineSheet';
 import StartSheet from '@/components/workout/StartSheet';
@@ -106,6 +107,7 @@ export default function WorkoutPage() {
                                     aria-labelledby={`routine-${routine.id}`}
                                 >
                                     <div className="d-flex align-items-start gap-2">
+                                        <WorkoutMedallion type={routine.type} />
                                         <div className="flex-grow-1">
                                             <h3
                                                 id={`routine-${routine.id}`}

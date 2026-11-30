@@ -1,9 +1,11 @@
 import { ChefHat, ExternalLink, Sunrise } from 'lucide-react';
+import { habitColor } from '@/lib/habitIcons';
 import type { CSSProperties } from 'react';
 import { CHEF_URL, type Habit, type Meal } from '@/api/day';
 import type { Item, ItemChanges } from '@/api/items';
 import type { Category } from '@/api/session';
 import MealNote from '@/components/MealNote';
+import { HabitMedallion } from '@/components/Medallion';
 import { childPeriods, type Period } from '@/lib/period';
 import { periodLabel } from '@/lib/periodLabels';
 
@@ -88,6 +90,8 @@ type Row = {
     key: string;
     title: string;
     color?: string;
+    /** The habit it is a row of, which has an icon. */
+    habit?: Habit;
     /** For each day of the week: whether it's done, or null when it doesn't apply. */
     cells: { date: string; done: boolean; toggle: () => void }[];
 };
@@ -112,7 +116,8 @@ export function RoutineGrid({
     const habitRows: Row[] = habits.map((habit) => ({
         key: `habit-${habit.id}`,
         title: habit.title,
-        color: habit.color ?? colorOf(habit.category_id),
+        color: habitColor(habit),
+        habit,
         cells: days.map((day) => {
             const done = habit.checks.some((check) => check.date === day.key && check.done);
 
@@ -180,7 +185,16 @@ export function RoutineGrid({
                                         { '--cat': row.color ?? 'var(--accent)' } as CSSProperties
                                     }
                                 >
-                                    <th scope="row">{row.title}</th>
+                                    <th scope="row">
+                                        {row.habit ? (
+                                            <span className="grid-title">
+                                                <HabitMedallion habit={row.habit} size="small" />
+                                                {row.title}
+                                            </span>
+                                        ) : (
+                                            row.title
+                                        )}
+                                    </th>
                                     {days.map((day) => {
                                         const cell = row.cells.find(
                                             (candidate) => candidate.date === day.key,

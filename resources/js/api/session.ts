@@ -1,5 +1,5 @@
 import { api, ApiError } from './client';
-import type { ThemeId } from '@/lib/theme';
+import type { BackgroundId, PaletteId, ThemeId } from '@/lib/theme';
 
 export type Member = {
     id: number;
@@ -14,6 +14,11 @@ export type Session = {
         timezone: string;
         /** The look this person chose; see `lib/theme.ts`. */
         theme: ThemeId;
+        /** The colors it is drawn in. */
+        palette: PaletteId;
+        /** The picture behind My Theme. */
+        background: BackgroundId;
+        background_photo: string | null;
         /** The hours the Day view's timeline covers; 24 means midnight. */
         day_start_hour: number;
         day_end_hour: number;
@@ -46,10 +51,26 @@ export const updateProfile = (
     changes: Partial<
         Pick<
             Session['user'],
-            'name' | 'color' | 'timezone' | 'theme' | 'day_start_hour' | 'day_end_hour'
+            | 'name'
+            | 'color'
+            | 'timezone'
+            | 'theme'
+            | 'palette'
+            | 'background'
+            | 'day_start_hour'
+            | 'day_end_hour'
         >
     >,
 ) => api<Session>('/api/me', { method: 'PATCH', body: changes });
+
+export function uploadBackground(photo: Blob) {
+    const body = new FormData();
+    body.append('photo', photo, 'background.jpg');
+
+    return api<Session>('/api/me/background', { method: 'POST', body });
+}
+
+export const removeBackground = () => api<Session>('/api/me/background', { method: 'DELETE' });
 
 /** The colors a person can pick; the same list as `User::PERSON_COLORS` on the server. */
 export const PERSON_COLORS = ['#2f8f83', '#e8677a', '#3b7dd8', '#8257d6', '#d9822b', '#64748b'];

@@ -24,6 +24,7 @@
                 // The look chosen in Settings, remembered on this device (see lib/theme.ts).
                 try {
                     document.documentElement.dataset.theme = localStorage.getItem('planner.theme') || 'fun';
+                    document.documentElement.dataset.palette = localStorage.getItem('planner.palette') || 'theme';
                 } catch {
                     document.documentElement.dataset.theme = 'fun';
                 }

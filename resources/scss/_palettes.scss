@@ -1,0 +1,239 @@
+// Palettes recolor whichever theme is on and change nothing else. A palette is
+// twelve hues (a holiday's few, repeated); everything colored comes from them.
+// Imported last, so it has the final say over a theme's own colors.
+
+// The category, habit and Brain Dump colors, in the order the hues replace them.
+$cat-colors: (
+    '#2f8f83',
+    '#e2711d',
+    '#d99a1c',
+    '#3b7dd8',
+    '#8257d6',
+    '#64748b',
+    '#e8677a',
+    '#d64545',
+    '#4c9a2a',
+    '#1ba3c6',
+    '#4f5bd5',
+    '#c2409f'
+);
+
+// Colors arrive from the server as inline styles, so they are swapped by value.
+// An element that says !important is the only way to overrule an inline style.
+@mixin recolor {
+    @each $color in $cat-colors {
+        [style*='--cat: #{$color}'],
+        [style*='--cat:#{$color}'] {
+            --cat: var(--hue-#{index($cat-colors, $color)}) !important;
+        }
+    }
+
+    // The two colors only the Brain Dump uses.
+    [style*='--cat: #c2413b'],
+    [style*='--cat:#c2413b'] {
+        --cat: var(--hue-8) !important;
+    }
+
+    [style*='--cat: #c0622d'],
+    [style*='--cat:#c0622d'] {
+        --cat: var(--hue-2) !important;
+    }
+}
+
+@mixin hues($list) {
+    @for $i from 1 through 12 {
+        --hue-#{$i}: #{nth($list, ($i - 1) % length($list) + 1)};
+    }
+}
+
+@mixin palette($id, $hues, $light, $dark) {
+    :root[data-palette='#{$id}'] {
+        @include hues($hues);
+
+        --paper: #{map-get($light, paper)};
+        --accent: #{map-get($light, accent)};
+        --chart-line: #{map-get($light, accent)};
+        --star: #{map-get($light, star)};
+        --fill: var(--accent);
+        --on-fill: #fff;
+        --bs-link-color-rgb:
+            #{red(map-get($light, accent)), green(map-get($light, accent)),
+            blue(map-get($light, accent))};
+        --bs-link-hover-color-rgb: var(--bs-link-color-rgb);
+
+        @include recolor;
+
+        &[data-bs-theme='dark'] {
+            --paper: #{map-get($dark, paper)};
+            --accent: #{map-get($dark, accent)};
+            --chart-line: #{map-get($dark, accent)};
+            --star: #{map-get($dark, star)};
+            --on-fill: #15130f;
+            --bs-link-color-rgb:
+                #{red(map-get($dark, accent)), green(map-get($dark, accent)),
+                blue(map-get($dark, accent))};
+        }
+    }
+}
+
+// My Theme's own colors: moss, clay, ochre, river, heather, stone and their neighbors.
+:root[data-theme='mine'] {
+    &:not([data-palette]),
+    &[data-palette='theme'] {
+        @include hues(
+            (
+                #4f7358,
+                #b5622f,
+                #a8772a,
+                #4f7286,
+                #7d6083,
+                #7a7062,
+                #b5654a,
+                #a3483a,
+                #6b7a35,
+                #3f7f7a,
+                #58608a,
+                #95506a
+            )
+        );
+        @include recolor;
+    }
+}
+
+@include palette(
+    'rwb',
+    (
+        #1f4e9e,
+        #c8202f,
+        #c8202f,
+        #2a4f8c,
+        #1f4e9e,
+        #a82031,
+        #c8202f,
+        #a82031,
+        #1f4e9e,
+        #4a6ea3,
+        #2a4f8c,
+        #c8202f
+    ),
+    (
+        paper: #e9eef7,
+        accent: #1f4e9e,
+        star: #c8202f,
+    ),
+    (
+        paper: #111827,
+        accent: #86acea,
+        star: #f07178,
+    )
+);
+@include palette(
+    'christmas',
+    (
+        #1f6b45,
+        #b3262e,
+        #b3262e,
+        #2f5d3a,
+        #1f6b45,
+        #9c2b4b,
+        #b3262e,
+        #9c2b4b,
+        #1f6b45,
+        #9a6f1a,
+        #2f5d3a,
+        #b3262e
+    ),
+    (
+        paper: #eef2e8,
+        accent: #1f6b45,
+        star: #b3262e,
+    ),
+    (
+        paper: #121c16,
+        accent: #7cc49a,
+        star: #f08a80,
+    )
+);
+@include palette(
+    'halloween',
+    (#b9540f, #6a3d9a, #4a4458, #5b7f2a, #a06c10, #8a3a6e),
+    (
+        paper: #f5ebe0,
+        accent: #6a3d9a,
+        star: #d9690f,
+    ),
+    (
+        paper: #1a1521,
+        accent: #f0954c,
+        star: #f6b73c,
+    )
+);
+@include palette(
+    'spring',
+    (#b84c76, #46803f, #7c66b0, #94701a, #35789c, #bb5844),
+    (
+        paper: #f5eef3,
+        accent: #a8426b,
+        star: #cf9416,
+    ),
+    (
+        paper: #1d181e,
+        accent: #e79ab8,
+        star: #f0c95a,
+    )
+);
+
+// Choosing one.
+.palette-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
+
+    button {
+        display: grid;
+        gap: 0.1rem;
+        justify-items: start;
+        padding: 0.6rem;
+        line-height: 1.2;
+        color: var(--ink);
+        text-align: left;
+        background: none;
+        border: 1.5px solid var(--line-soft);
+        border-radius: 0.9rem;
+
+        &:hover {
+            border-color: var(--line);
+        }
+
+        &[aria-checked='true'] {
+            border-color: var(--accent);
+            box-shadow: inset 0 0 0 1.5px var(--accent);
+        }
+    }
+}
+
+.palette-swatches {
+    display: flex;
+    width: 100%;
+    height: 1.9rem;
+    margin-bottom: 0.3rem;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+
+    i {
+        flex: 1;
+    }
+}
+
+.photo-button {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+    cursor: pointer;
+
+    &:focus-within {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+}

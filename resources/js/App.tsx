@@ -23,15 +23,16 @@ import { MorePage, NotFoundPage, SettingsPage } from './pages/SimplePages';
 export default function App() {
     const session = useQuery({ queryKey: ['session'], queryFn: fetchSession, retry: false });
     const theme = session.data?.user.theme;
+    const palette = session.data?.user.palette;
 
     useKeyboardInset();
 
     // Draw the planner in the look this person chose, on whatever device they sign in on.
     useEffect(() => {
         if (theme) {
-            applyTheme(theme);
+            applyTheme(theme, palette);
         }
-    }, [theme]);
+    }, [theme, palette]);
 
     if (session.isPending) {
         return (

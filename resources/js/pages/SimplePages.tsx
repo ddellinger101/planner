@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MapPinOff, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { MapPinOff, Palette, type LucideIcon } from 'lucide-react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { updateProfile } from '@/api/session';
 import AppearanceSettings from '@/components/AppearanceSettings';
@@ -9,6 +9,7 @@ import EmptyState from '@/components/EmptyState';
 import GoogleSettings from '@/components/GoogleSettings';
 import NotificationSettings from '@/components/NotificationSettings';
 import PageHeader from '@/components/PageHeader';
+import { PaletteSheet } from '@/components/PalettePicker';
 import ProfileSettings from '@/components/ProfileSettings';
 import { useSession } from '@/context/SessionContext';
 
@@ -41,6 +42,9 @@ export const NotFoundPage = () => (
 
 /** The phone's "More" tab: everything without a place in the bottom bar. */
 export function MorePage() {
+    const [colors, setColors] = useState(false);
+    const close = useCallback(() => setColors(false), []);
+
     return (
         <>
             <PageHeader showPersonFilter={false}>More</PageHeader>
@@ -54,7 +58,18 @@ export function MorePage() {
                             </Link>
                         </li>
                     ))}
+                    <li>
+                        <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            onClick={() => setColors(true)}
+                        >
+                            <Palette aria-hidden="true" size={22} />
+                            Colors
+                        </button>
+                    </li>
                 </ul>
+                {colors && <PaletteSheet onClose={close} />}
             </main>
         </>
     );

@@ -96,7 +96,6 @@ export type Habit = {
     id: number;
     user_id: number;
     title: string;
-    category_id: number | null;
     icon: string | null;
     color: string | null;
     routine: 'morning' | 'evening' | 'anytime';

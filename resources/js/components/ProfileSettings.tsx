@@ -128,7 +128,7 @@ export default function ProfileSettings() {
                 })}
             </div>
             <p className="text-soft small">
-                Marks your tasks, events and habits wherever both of you are shown.
+                Marks your tasks and events wherever both of you are shown.
             </p>
 
             <label className="field-label" htmlFor="settings-timezone">

@@ -1,0 +1,359 @@
+// Routine icons: the disc each habit's icon sits on, and where it appears.
+// Drawn from the tokens and the category color alone, so every theme has them.
+
+.medallion {
+    --size: 2.75rem;
+    --gap: 0px;
+
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+
+    &.is-small {
+        --size: 1.9rem;
+    }
+
+    &.is-large {
+        --size: 4.25rem;
+    }
+
+    // How far along: a ring around the disc, with a gap between them.
+    &.has-ring {
+        --gap: 0.28rem;
+
+        background: conic-gradient(
+            var(--cat-strong) calc(var(--ring) * 1turn),
+            color-mix(in srgb, var(--cat) 22%, transparent) 0
+        );
+
+        &::before {
+            position: absolute;
+            inset: calc(var(--size) * 0.055);
+            content: '';
+            background: var(--card);
+            border-radius: 50%;
+        }
+
+        .medallion-disc {
+            position: relative;
+            width: calc(var(--size) * 0.8);
+            height: calc(var(--size) * 0.8);
+        }
+    }
+}
+
+.medallion-disc {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--on-cat);
+    // Lit from the upper left, so it looks like something you can press.
+    background: radial-gradient(
+        circle at 32% 25%,
+        color-mix(in srgb, var(--cat-strong) 86%, #fff),
+        var(--cat-strong) 62%
+    );
+    border-radius: 50%;
+    box-shadow:
+        inset 0 -2px 4px rgb(0 0 0 / 16%),
+        0 2px 6px color-mix(in srgb, var(--cat) 38%, transparent);
+    transition:
+        background 0.2s ease,
+        box-shadow 0.2s ease,
+        color 0.2s ease;
+
+    svg {
+        width: 56%;
+        height: 56%;
+    }
+
+    .is-empty & {
+        color: var(--cat-strong);
+        background: color-mix(in srgb, var(--cat) 13%, var(--card));
+        box-shadow: inset 0 0 0 2.5px var(--cat-strong);
+    }
+}
+
+// A habit to check off --------------------------------------------------------------
+
+.habit-row {
+    gap: 0.4rem;
+    padding-block: 0.15rem;
+
+    .task-title {
+        font-weight: 600;
+    }
+}
+
+.habit-check {
+    width: 3.4rem;
+    height: 3.4rem;
+
+    .medallion {
+        transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+
+    &:hover .medallion {
+        transform: scale(1.07);
+    }
+
+    &:active .medallion {
+        transform: scale(0.92);
+    }
+
+    &.just-checked .medallion {
+        animation: medallion-pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+    }
+}
+
+// Done: a tick pinned to the icon's corner.
+.habit-tick {
+    position: absolute;
+    right: 0.05rem;
+    bottom: 0.1rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    padding: 0.16rem;
+    fill: none;
+    stroke: var(--card);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    background: var(--ink);
+    border: 2px solid var(--card);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0);
+    transition:
+        transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+        opacity 0.15s;
+
+    [aria-checked='true'] > & {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes medallion-pop {
+    0% {
+        transform: scale(0.8) rotate(0);
+    }
+
+    45% {
+        transform: scale(1.22) rotate(-12deg);
+    }
+
+    70% {
+        transform: scale(0.97) rotate(6deg);
+    }
+}
+
+// Streak widgets ----------------------------------------------------------------------
+
+.streak-tile {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(
+        150deg,
+        color-mix(in srgb, var(--cat) 24%, var(--card)),
+        color-mix(in srgb, var(--cat) 7%, var(--card))
+    );
+    border-left: 0;
+    border-radius: 1rem;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat) 26%, transparent);
+
+    .medallion {
+        grid-row: 1 / span 2;
+    }
+
+    // The same icon again, huge, running off the corner.
+    .streak-ghost {
+        position: absolute;
+        right: -0.9rem;
+        bottom: -0.9rem;
+        z-index: -1;
+        width: 5.75rem;
+        height: 5.75rem;
+        color: var(--cat-strong);
+        opacity: 0.13;
+        transform: rotate(-12deg);
+    }
+
+    &:not(.is-idle) .streak-count > svg {
+        animation: flame-sway 2.4s ease-in-out infinite;
+        transform-origin: 50% 100%;
+    }
+
+    &.is-idle {
+        .medallion {
+            filter: grayscale(0.7);
+            opacity: 0.75;
+        }
+    }
+}
+
+.streak-list:not(.is-compact) {
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+
+    .streak-tile {
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 0.75rem;
+        align-content: start;
+        padding: 0.8rem;
+    }
+
+    .streak-title,
+    .streak-best {
+        grid-column: 1 / -1;
+    }
+
+    .streak-count {
+        align-self: end;
+    }
+}
+
+.streak-list.is-compact {
+    grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr));
+    gap: 0.5rem;
+
+    .streak-tile {
+        grid-template-columns: auto auto minmax(0, 1fr);
+        column-gap: 0.4rem;
+        align-items: center;
+        padding: 0.5rem 0.55rem;
+        border-radius: 0.85rem;
+    }
+
+    .medallion {
+        --size: 2.6rem;
+    }
+
+    .streak-count {
+        font-size: 1.4rem;
+    }
+
+    .streak-title {
+        grid-column: 2 / -1;
+        margin: 0;
+        font-size: 0.8rem;
+    }
+
+    .streak-ghost {
+        width: 3.75rem;
+        height: 3.75rem;
+    }
+}
+
+@keyframes flame-sway {
+    50% {
+        transform: rotate(5deg) scale(1.07, 1.1);
+    }
+}
+
+// Elsewhere -----------------------------------------------------------------------------
+
+.habit-list li > .medallion {
+    margin-right: 0.5rem;
+}
+
+.radial-legend .medallion {
+    --size: 1.7rem;
+}
+
+.routine-grid .grid-title {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+
+    .medallion {
+        --size: 1.7rem;
+    }
+}
+
+.workout-links strong,
+.workout-links .workout-name {
+    display: inline-flex;
+    gap: 0.55rem;
+    align-items: center;
+}
+
+// Each habit as a ring on the Routines report; pressing one shows it alone.
+.habit-rings {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+
+    button {
+        display: grid;
+        gap: 0.15rem;
+        justify-items: center;
+        align-content: start;
+        width: 100%;
+        height: 100%;
+        padding: 0.7rem 0.3rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+        background: none;
+        border: 0;
+        border-radius: 1rem;
+
+        &:hover,
+        &[aria-pressed='true'] {
+            background: color-mix(in srgb, var(--cat) 14%, transparent);
+        }
+
+        &[aria-pressed='true'] {
+            box-shadow: inset 0 0 0 2px var(--cat-strong);
+        }
+    }
+
+    .ring-value {
+        margin-top: 0.3rem;
+        font-family: var(--font-display);
+        font-size: 1.35rem;
+        line-height: 1;
+    }
+}
+
+// Choosing an icon.
+.icon-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+    gap: 0.3rem;
+    max-height: 12.5rem;
+    padding: 0.2rem;
+    overflow-y: auto;
+
+    button {
+        display: grid;
+        place-items: center;
+        min-height: 2.75rem;
+        padding: 0;
+        color: var(--ink-soft);
+        background: none;
+        border: 0;
+        border-radius: 50%;
+
+        &:hover {
+            color: var(--ink);
+            background: color-mix(in srgb, var(--cat) 14%, transparent);
+        }
+
+        &[aria-checked='true'] {
+            color: var(--on-cat);
+            background: var(--cat-strong);
+        }
+    }
+}

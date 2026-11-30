@@ -109,7 +109,16 @@ separate: every theme has both and follows the device (`data-bs-theme`).
 - **Fun** (`fun`, the default): the bullet-journal look described above. Its values are the
   tokens on `:root`.
 - **Clean** (`clean`): a system-app look in `_theme-clean.scss`: system typeface, white cards
-  on gray, hairlines, round checks, one blue tint. Category colors are the same in every theme.
+  on gray, hairlines, round checks, one blue tint. Category colors are the same in Fun and Clean.
+- **My Theme** (`mine`): natural colors over a drawn scene or the person's own photo
+  (`Backdrop.tsx`, `BackgroundController`), each widget tinted (`--widget`), large routine icons.
+
+**Palettes** (`users.palette`, `_palettes.scss`) are apart from themes and recolor whichever is on:
+they swap category and habit colors by value, so a new color there must be added to `$cat-colors`.
+Checked for contrast in light and dark; check any new hue the same way.
+
+**Routine icons** (`lib/habitIcons.ts`, `Medallion.tsx`) are drawn from tokens, so every theme has
+them. A habit without an icon or color of its own gets one from its name.
 
 A theme changes tokens first (`--fill`/`--on-fill` for solid controls, `--stroke` for outline
 width, `--rule-style` for the rule between list rows, plus the colors and fonts) and reshapes
@@ -158,6 +167,9 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   `stepsFor` lists each one's steps. Except for a day, planning is done ahead, so a period view's button opens the
   following period (`periodToPlan`). Its copy names periods ("Week 45") rather than saying "this
   week", which would read wrong on the Sunday before.
+- Habits belong to no category and to one person: the `own` scope on `Habit` hides everyone
+  else's, and `ItemController` does the same for another person's routine tasks. They count
+  equally with tasks in the Day view's ring.
 - Habit streaks and 30-day completion are computed in `app/Support/HabitStats.php`: daily
   habits streak in days, habits with a weekly target in weeks that met it, and a day or week
   still under way never breaks a streak. The `habits` query key holds both lists of habits and

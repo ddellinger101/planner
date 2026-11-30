@@ -1,11 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
 import { Check, Trash2, X } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import {
+    createElement,
+    useEffect,
+    useRef,
+    useState,
+    type CSSProperties,
+    type FormEvent,
+} from 'react';
 import type { Habit } from '@/api/day';
 import { HABIT_COLORS, useDeleteHabit, useSaveHabit } from '@/api/habits';
-import { fetchCategories } from '@/api/session';
-import CategoryIcon from '@/components/CategoryIcon';
-import { useSession } from '@/context/SessionContext';
+import { HABIT_ICONS, suggestedIcon, habitColor } from '@/lib/habitIcons';
 
 export type HabitTarget =
     | {
@@ -14,8 +18,6 @@ export type HabitTarget =
           /** What to start with, when the habit comes from a goal. */
           title?: string;
           target?: number;
-          categoryId?: number | null;
-          owner?: number | null;
       }
     | { kind: 'edit'; habit: Habit };
 
@@ -35,8 +37,6 @@ export default function HabitSheet({
     onSaved?: () => void;
     onClose: () => void;
 }) {
-    const { user, household } = useSession();
-    const categories = useQuery({ queryKey: ['categories'], queryFn: fetchCategories });
     const save = useSaveHabit();
     const remove = useDeleteHabit();
     const titleInput = useRef<HTMLInputElement>(null);
@@ -47,23 +47,15 @@ export default function HabitSheet({
     const [routine, setRoutine] = useState(
         habit?.routine ?? (target.kind === 'create' ? target.routine : 'anytime'),
     );
-    const [categoryId, setCategoryId] = useState<number | null | undefined>(
-        habit ? habit.category_id : start?.categoryId,
-    );
-    // No color of its own means the habit wears its category's.
+    // No color of its own means the habit wears one that goes with its icon.
     const [color, setColor] = useState(habit?.color ?? null);
+    // No icon of its own means one is picked to suit its name.
+    const [icon, setIcon] = useState(habit?.icon ?? null);
     const [target_, setTarget] = useState(habit?.target_per_week ?? start?.target ?? 7);
-    const [owner, setOwner] = useState(habit?.user_id ?? start?.owner ?? user.id);
     const [confirming, setConfirming] = useState(false);
 
-    // A new habit starts in Personal, where most habits belong.
-    const selectedCategory =
-        categoryId === undefined
-            ? (categories.data?.find((category) => category.slug === 'health')?.id ?? null)
-            : categoryId;
-    const categoryColor = categories.data?.find(
-        (category) => category.id === selectedCategory,
-    )?.color;
+    // Without a color of its own, it wears one that goes with its icon.
+    const autoColor = habitColor({ title, routine, icon });
     const busy = save.isPending || remove.isPending;
 
     useEffect(() => {
@@ -89,10 +81,9 @@ export default function HabitSheet({
                     id: habit?.id,
                     title: title.trim(),
                     routine,
-                    category_id: selectedCategory,
                     color,
+                    icon,
                     target_per_week: target_,
-                    user_id: owner,
                 },
                 {
                     onSuccess: () => {
@@ -163,30 +154,6 @@ export default function HabitSheet({
                     ))}
                 </div>
 
-                <span className="field-label" id="habit-category">
-                    Category
-                </span>
-                <div
-                    className="d-flex flex-wrap gap-2 mb-3"
-                    role="radiogroup"
-                    aria-labelledby="habit-category"
-                >
-                    {categories.data?.map((category) => (
-                        <button
-                            key={category.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={selectedCategory === category.id}
-                            className="cat chip"
-                            style={{ '--cat': category.color } as CSSProperties}
-                            onClick={() => setCategoryId(category.id)}
-                        >
-                            <CategoryIcon icon={category.icon} size={17} />
-                            {category.name}
-                        </button>
-                    ))}
-                </div>
-
                 <span className="field-label" id="habit-color">
                     Color
                 </span>
@@ -199,9 +166,9 @@ export default function HabitSheet({
                         type="button"
                         role="radio"
                         className="color-swatch is-category"
-                        style={{ background: categoryColor ?? 'var(--accent)' }}
+                        style={{ background: autoColor }}
                         aria-checked={color === null}
-                        aria-label="Same as its category"
+                        aria-label="Automatic, to go with its icon"
                         onClick={() => setColor(null)}
                     >
                         {color === null && <Check aria-hidden="true" size={16} />}
@@ -219,6 +186,40 @@ export default function HabitSheet({
                             onClick={() => setColor(value)}
                         >
                             {color === value && <Check aria-hidden="true" size={16} />}
+                        </button>
+                    ))}
+                </div>
+
+                <span className="field-label" id="habit-icon">
+                    Icon
+                </span>
+                <div
+                    className="cat icon-choices mb-3"
+                    style={{ '--cat': color ?? autoColor } as CSSProperties}
+                    role="radiogroup"
+                    aria-labelledby="habit-icon"
+                >
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={icon === null}
+                        aria-label="Automatic, from its name"
+                        title="Automatic, from its name"
+                        onClick={() => setIcon(null)}
+                    >
+                        {createElement(suggestedIcon({ title, routine }), { size: 22 })}
+                    </button>
+                    {HABIT_ICONS.map(({ id, name, icon: Choice }) => (
+                        <button
+                            key={id}
+                            type="button"
+                            role="radio"
+                            aria-checked={icon === id}
+                            aria-label={name}
+                            title={name}
+                            onClick={() => setIcon(id)}
+                        >
+                            <Choice aria-hidden="true" size={22} />
                         </button>
                     ))}
                 </div>
@@ -243,25 +244,6 @@ export default function HabitSheet({
                             <option value={1}>Once a week</option>
                         </select>
                     </div>
-                    {household.members.length > 1 && (
-                        <div className="col-12 col-sm-6">
-                            <label className="field-label" htmlFor="habit-owner">
-                                Whose habit
-                            </label>
-                            <select
-                                id="habit-owner"
-                                className="field-input"
-                                value={owner}
-                                onChange={(event) => setOwner(Number(event.target.value))}
-                            >
-                                {household.members.map((member) => (
-                                    <option key={member.id} value={member.id}>
-                                        {member.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
                 </div>
 
                 {(save.isError || remove.isError) && (

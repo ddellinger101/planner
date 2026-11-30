@@ -7,6 +7,8 @@ export type ReportHabit = Pick<
     Habit,
     'id' | 'title' | 'routine' | 'target_per_week' | 'active_from' | 'active_to'
 > & {
+    icon?: string | null;
+    color?: string | null;
     /** The days it was done, oldest first. */
     done: string[];
 };

@@ -63,8 +63,6 @@ export function MakeHabitButton({ goal }: { goal: Item }) {
                             routine: 'anytime',
                             title,
                             target,
-                            categoryId: goal.category_id,
-                            owner: goal.assignee_user_id,
                         }}
                         onSaved={() =>
                             updateItem.mutate({ id: goal.id, changes: { status: 'dropped' } })

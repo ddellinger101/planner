@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
     'household_id', 'name', 'email', 'email_verified_at', 'avatar_url', 'color', 'timezone',
-    'notification_preferences', 'day_start_hour', 'day_end_hour', 'theme',
+    'notification_preferences', 'day_start_hour', 'day_end_hour', 'theme', 'palette', 'background', 'background_photo',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -28,6 +28,8 @@ class User extends Authenticatable
         'day_start_hour' => 6,
         'day_end_hour' => 23,
         'theme' => 'fun',
+        'palette' => 'theme',
+        'background' => 'hills',
     ];
 
     /**
@@ -46,7 +48,12 @@ class User extends Authenticatable
     }
 
     /** The looks the planner can be drawn in; the same ids as in `resources/js/lib/theme.ts`. */
-    public const THEMES = ['fun', 'clean'];
+    public const THEMES = ['fun', 'clean', 'mine'];
+
+    /** Colors that can be put on any theme, and the pictures behind My Theme; the same lists. */
+    public const PALETTES = ['theme', 'rwb', 'christmas', 'halloween', 'spring'];
+
+    public const BACKGROUNDS = ['hills', 'forest', 'lake', 'dunes', 'plain', 'photo'];
 
     /**
      * The colors a person can be shown in. They are told apart from each

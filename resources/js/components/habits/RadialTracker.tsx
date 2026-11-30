@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
+import { habitColor } from '@/lib/habitIcons';
 import type { Habit } from '@/api/day';
-import type { Category } from '@/api/session';
+import { HabitMedallion } from '@/components/Medallion';
 import { periodDays, type Period } from '@/lib/period';
 import { periodLabel, periodName } from '@/lib/periodLabels';
 
@@ -28,7 +29,6 @@ type Props = {
     month: Period;
     /** Habits with their checks for the month. */
     habits: Habit[];
-    categories: Category[];
     today: string;
 };
 
@@ -37,14 +37,10 @@ type Props = {
  * filled in the habit's color when it was done. The picture is decorative;
  * the list beside it carries the same counts in words.
  */
-export default function RadialTracker({ month, habits, categories, today }: Props) {
+export default function RadialTracker({ month, habits, today }: Props) {
     const days = periodDays(month);
     const step = 360 / days.length;
     const ring = Math.min(MAX_RING, (OUTER - INNER) / Math.max(habits.length, 1));
-    const colorOf = (habit: Habit) =>
-        habit.color ??
-        categories.find((category) => category.id === habit.category_id)?.color ??
-        'var(--accent)';
 
     if (habits.length === 0) {
         return (
@@ -72,7 +68,7 @@ export default function RadialTracker({ month, habits, categories, today }: Prop
                         <g
                             key={habit.id}
                             className="cat"
-                            style={{ '--cat': colorOf(habit) } as CSSProperties}
+                            style={{ '--cat': habitColor(habit) } as CSSProperties}
                         >
                             {days.map((day, dayIndex) => (
                                 <path
@@ -132,9 +128,9 @@ export default function RadialTracker({ month, habits, categories, today }: Prop
                         <li
                             key={habit.id}
                             className="cat"
-                            style={{ '--cat': colorOf(habit) } as CSSProperties}
+                            style={{ '--cat': habitColor(habit) } as CSSProperties}
                         >
-                            <span className="radial-swatch" aria-hidden="true" />
+                            <HabitMedallion habit={habit} size="small" />
                             <span className="radial-legend-title">{habit.title}</span>
                             <span className="text-soft">
                                 {count} of {days.length} days

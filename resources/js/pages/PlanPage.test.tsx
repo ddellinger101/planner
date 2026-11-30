@@ -1230,7 +1230,7 @@ describe('goals that can finish', () => {
         await waitFor(() => expect(dropped(calls, 1)).toBe(true));
         expect(
             calls.find((call) => call.method === 'POST' && call.path === '/api/habits')?.body,
-        ).toMatchObject({ title: 'Gym', target_per_week: 3, user_id: 1 });
+        ).toMatchObject({ title: 'Gym', target_per_week: 3 });
     });
 
     it('leaves the goal open if the habit is cancelled', async () => {

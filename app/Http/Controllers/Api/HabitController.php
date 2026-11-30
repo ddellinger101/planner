@@ -12,6 +12,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
+/** Habits are personal: the model's `own` scope hides everyone else's. */
 class HabitController extends Controller
 {
     public function index(Request $request): JsonResponse
@@ -19,11 +20,9 @@ class HabitController extends Controller
         $range = $request->validate([
             'from' => ['required_with:to', 'date_format:Y-m-d'],
             'to' => ['required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'person' => ['integer'],
         ]);
 
         $habits = Habit::query()
-            ->when($range['person'] ?? null, fn ($q, $person) => $q->where('user_id', $person))
             // With a date range, include that range's checks and hide habits not active in it.
             ->when($range['from'] ?? null, fn ($q) => $q
                 ->whereDate('active_from', '<=', $range['to'])
@@ -42,7 +41,7 @@ class HabitController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request);
-        $data['user_id'] ??= $request->user()->id;
+        $data['user_id'] = $request->user()->id;
         $data['active_from'] ??= now($request->user()->timezone)->toDateString();
         // A new habit goes to the end of its list.
         $data['sort'] ??= (int) Habit::max('sort') + 1;
@@ -53,11 +52,9 @@ class HabitController extends Controller
     /** Streaks and 30-day completion for each habit, keyed by habit id. */
     public function stats(Request $request): JsonResponse
     {
-        $person = $request->validate(['person' => ['integer']])['person'] ?? null;
         $today = now($request->user()->timezone)->toDateString();
 
         $stats = Habit::query()
-            ->when($person, fn ($q, $person) => $q->where('user_id', $person))
             ->with(['checks' => fn ($q) => $q->where('done', true)])
             ->get()
             ->mapWithKeys(fn (Habit $habit) => [$habit->id => HabitStats::for(
@@ -79,7 +76,7 @@ class HabitController extends Controller
             'ids.*' => ['integer', 'distinct'],
         ])['ids'];
 
-        // Only this household's habits are found, so foreign ids are ignored.
+        // Only the person's own habits are found, so foreign ids are ignored.
         $habits = Habit::whereIn('id', $ids)->get()->keyBy('id');
 
         foreach ($ids as $position => $id) {
@@ -126,7 +123,6 @@ class HabitController extends Controller
     {
         return $request->validate([
             'title' => [$habit ? 'sometimes' : 'required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
             'icon' => ['nullable', 'string', 'max:64'],
             'color' => ['nullable', 'hex_color'],
             'routine' => [Rule::enum(Routine::class)],
@@ -134,10 +130,6 @@ class HabitController extends Controller
             'active_from' => ['date_format:Y-m-d'],
             'active_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:active_from'],
             'sort' => ['integer', 'min:0'],
-            'user_id' => [
-                'integer',
-                Rule::exists('users', 'id')->where('household_id', $request->user()->household_id),
-            ],
         ]);
     }
 }

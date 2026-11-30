@@ -129,7 +129,7 @@ describe('themes', () => {
             within(theme)
                 .getAllByRole('option')
                 .map((option) => option.textContent),
-        ).toEqual(['Fun Theme', 'Clean Theme']);
+        ).toEqual(['Fun Theme', 'Clean Theme', 'My Theme']);
         expect(appearance.getByText(/bullet journal/)).toBeInTheDocument();
 
         await userEvent.selectOptions(theme, 'Clean Theme');

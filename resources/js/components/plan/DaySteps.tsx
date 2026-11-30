@@ -21,6 +21,7 @@ import { OverdueStrip } from '@/components/day/DaySidebar';
 import JournalCard from '@/components/day/JournalCard';
 import Timeline, { useNowMinutes } from '@/components/day/Timeline';
 import HabitRow from '@/components/habits/HabitRow';
+import { WorkoutMedallion } from '@/components/Medallion';
 import TaskRow from '@/components/TaskRow';
 import { useItemEditor } from '@/context/ItemEditorContext';
 import { useSession } from '@/context/SessionContext';
@@ -93,7 +94,6 @@ export function Morning({ period }: StepProps) {
             <HabitRow
                 key={habit.id}
                 habit={habit}
-                color={colorIn(categories, habit.category_id)}
                 onCheck={(done) => check.mutate({ id: habit.id, date: period.key, done })}
             />
         ));
@@ -232,13 +232,16 @@ function WorkoutRow({ routine, date, task, done, canStart }: WorkoutRowProps) {
 
     return (
         <li>
-            <span>
-                <strong>{routine.name}</strong>
-                <span className="text-soft small d-block">
-                    {routine.slots.length === 1
-                        ? '1 exercise'
-                        : `${routine.slots.length} exercises`}
-                    {last && ` · last ${formatDay(last, { month: 'short', day: 'numeric' })}`}
+            <span className="workout-name">
+                <WorkoutMedallion type={routine.type} />
+                <span>
+                    <strong>{routine.name}</strong>
+                    <span className="text-soft small d-block">
+                        {routine.slots.length === 1
+                            ? '1 exercise'
+                            : `${routine.slots.length} exercises`}
+                        {last && ` · last ${formatDay(last, { month: 'short', day: 'numeric' })}`}
+                    </span>
                 </span>
             </span>
             {done || task?.status === 'done' ? (
