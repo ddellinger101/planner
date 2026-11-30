@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert } from 'lucide-react';
 import { useCheckHabit, useHabitsOn } from '@/api/day';
@@ -39,6 +40,7 @@ export default function DayPage({ period }: { period: Period }) {
     const { person } = usePersonFilter();
     const { editItem } = useItemEditor();
     const today = useToday();
+    const { inRoutine } = useRoutines();
     const isToday = period.key === today;
     const date = period.key;
 
@@ -65,8 +67,8 @@ export default function DayPage({ period }: { period: Period }) {
     const live = (list: Item[] | undefined) =>
         (list ?? []).filter((item) => item.status !== 'dropped');
     // Routine tasks live in the routine checklists, not in the category boxes.
-    const routineItems = live(ownItems.data).filter((item) => item.routine !== null);
-    const boxItems = live(items.data).filter((item) => item.routine === null);
+    const routineItems = live(ownItems.data).filter(inRoutine);
+    const boxItems = live(items.data).filter((item) => !inRoutine(item));
     const all = [...boxItems, ...routineItems];
     // Habits are tasks of another kind, and count the same.
     const ticks = [

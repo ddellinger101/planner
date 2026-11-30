@@ -1,3 +1,4 @@
+import { useAppearance } from '@/lib/useAppearance';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MapPinOff, Palette, type LucideIcon } from 'lucide-react';
 import { useCallback, useState, type ReactNode } from 'react';
@@ -88,6 +89,7 @@ export function SettingsPage() {
                         <AppearanceSettings />
                         <TimelineHours />
                         <NotificationSettings />
+                        <AdvancedSettings />
                     </div>
                     <div className="col-12">
                         <GoogleSettings />
@@ -95,6 +97,37 @@ export function SettingsPage() {
                 </div>
             </main>
         </>
+    );
+}
+
+/** Options most days don't need. */
+function AdvancedSettings() {
+    const { user } = useSession();
+    const save = useAppearance();
+
+    return (
+        <section className="planner-card p-3" aria-labelledby="settings-advanced">
+            <h2 id="settings-advanced" className="font-display h3">
+                Advanced
+            </h2>
+            <label className="d-flex gap-2 align-items-center fw-bold">
+                <input
+                    type="checkbox"
+                    checked={user.routines_enabled}
+                    onChange={(event) => save.mutate({ routines_enabled: event.target.checked })}
+                />
+                Use routines
+            </label>
+            <p className="text-soft small mb-0">
+                Sort habits into morning, evening and anytime, and give a routine tasks of its own.
+                Off, your habits are one list.
+            </p>
+            {save.isError && (
+                <p className="small mt-2 mb-0" role="alert" style={{ color: 'var(--danger)' }}>
+                    That didn’t save. Please try again.
+                </p>
+            )}
+        </section>
     );
 }
 

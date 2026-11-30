@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import {
     Brain,
     CalendarDays,
@@ -159,6 +160,7 @@ function NavItem({ to, label, icon: Icon, active }: NavItemProps) {
 /** The frame around every signed-in page: navigation and the quick-add button. */
 export default function AppShell() {
     const { user } = useSession();
+    const { enabled: routines } = useRoutines();
     const { pathname } = useLocation();
     const current = useCurrentPeriod();
     const today = useToday();
@@ -243,7 +245,12 @@ export default function AppShell() {
         active: `/${section}` === path,
     });
 
-    const mainLinks = [...MAIN_SCOPES.map(scopeLink), ...MAIN_PAGES.map(pageLink)];
+    const mainLinks = [
+        ...MAIN_SCOPES.map(scopeLink),
+        ...MAIN_PAGES.map((page) =>
+            pageLink(page.path === '/routines' && !routines ? { ...page, label: 'Habits' } : page),
+        ),
+    ];
     const moreLinks = [...MORE_SCOPES.map(scopeLink), ...OTHER_PAGES.map(pageLink)];
     // "More" is lit for anything without a place of its own.
     const onMorePage = !mainLinks.some((link) => link.active);

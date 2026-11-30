@@ -1,5 +1,6 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useQuery } from '@tanstack/react-query';
-import { habitColor } from '@/lib/habitIcons';
+import { habitStyle } from '@/lib/habitIcons';
 import {
     ArrowDown,
     ArrowUp,
@@ -14,7 +15,7 @@ import {
     Sunrise,
     type LucideIcon,
 } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { useCheckHabit, useHabitsBetween, type Habit } from '@/api/day';
 import {
     useAllHabits,
@@ -44,11 +45,15 @@ const SECTIONS: { routine: Habit['routine']; title: string; icon: LucideIcon }[]
     { routine: 'anytime', title: 'Anytime', icon: Sparkles },
 ];
 
+// Without routines, habits are a single list.
+const ONE_LIST: typeof SECTIONS = [{ routine: 'anytime', title: 'Your habits', icon: Sparkles }];
+
 /** Routines and habits: what's in each routine, and how the habits are going. */
 export default function RoutinesPage() {
     // Routines and habits are personal: always your own, whatever view is chosen.
     const person = useSession().user.id;
     const today = useToday();
+    const { enabled } = useRoutines();
     const categories = useQuery({ queryKey: ['categories'], queryFn: fetchCategories }).data ?? [];
     const [week, setWeek] = useState(() => periodFromDate('week', today));
     const [month, setMonth] = useState(() => periodFromDate('month', today));
@@ -62,9 +67,13 @@ export default function RoutinesPage() {
     const checkHabit = useCheckHabit();
     const all = habits.data ?? [];
 
-    /** Swap a habit with its neighbour in the same routine, keeping the rest in place. */
+    /** The habits listed together: a routine's, or all of them. */
+    const peersOf = (routine: Habit['routine']) =>
+        enabled ? all.filter((habit) => habit.routine === routine) : all;
+
+    /** Swap a habit with its neighbour in the same list, keeping the rest in place. */
     const move = (habit: Habit, direction: -1 | 1) => {
-        const peers = all.filter((candidate) => candidate.routine === habit.routine);
+        const peers = peersOf(habit.routine);
         const other = peers[peers.indexOf(habit) + direction];
 
         if (other) {
@@ -79,7 +88,9 @@ export default function RoutinesPage() {
 
     return (
         <>
-            <PageHeader showPersonFilter={false}>Routines &amp; Habits</PageHeader>
+            <PageHeader showPersonFilter={false}>
+                {enabled ? 'Routines & Habits' : 'Habits'}
+            </PageHeader>
             <main className="container-fluid page-body">
                 <div className="tracker-heading">
                     <h2 className="font-display section-heading">Month at a glance</h2>
@@ -98,13 +109,16 @@ export default function RoutinesPage() {
                     <Streaks habits={all} stats={stats.data ?? {}} />
                 </section>
 
-                <h2 className="font-display section-heading">Your routines</h2>
-                <div className="row g-3">
-                    {SECTIONS.map((section) => (
-                        <div key={section.routine} className="col-12 col-lg-4">
+                {enabled && <h2 className="font-display section-heading">Your routines</h2>}
+                <div className={enabled ? 'row g-3' : 'row g-3 mt-1'}>
+                    {(enabled ? SECTIONS : ONE_LIST).map((section) => (
+                        <div
+                            key={section.routine}
+                            className={enabled ? 'col-12 col-lg-4' : 'col-12'}
+                        >
                             <RoutineEditor
                                 {...section}
-                                habits={all.filter((habit) => habit.routine === section.routine)}
+                                habits={peersOf(section.routine)}
                                 stats={stats.data ?? {}}
                                 onAdd={() => setSheet({ kind: 'create', routine: section.routine })}
                                 onEdit={(habit) => setSheet({ kind: 'edit', habit })}
@@ -200,6 +214,8 @@ function RoutineEditor({
     onEdit,
     onMove,
 }: EditorProps) {
+    const { enabled } = useRoutines();
+
     return (
         <section
             className="planner-card routine-editor h-100"
@@ -213,16 +229,12 @@ function RoutineEditor({
             {habits.length === 0 ? (
                 <p className="text-soft small">No habits here yet.</p>
             ) : (
-                <ol className="habit-list">
+                <ol className={`habit-list${enabled ? '' : ' is-wide'}`}>
                     {habits.map((habit, index) => {
                         const habitStats = stats[habit.id];
 
                         return (
-                            <li
-                                key={habit.id}
-                                className="cat"
-                                style={{ '--cat': habitColor(habit) } as CSSProperties}
-                            >
+                            <li key={habit.id} className="cat is-habit" style={habitStyle(habit)}>
                                 <HabitMedallion habit={habit} />
                                 <span className="habit-list-body">
                                     <span className="habit-list-title">{habit.title}</span>

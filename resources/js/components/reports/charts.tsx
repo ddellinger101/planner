@@ -40,7 +40,6 @@ export function ticksFor(low: number, high: number, whole: boolean): number[] {
 
 type TrendProps = {
     points: Point[];
-    kind: 'bar' | 'line';
     /** What is being measured, for the text summary. */
     name: string;
     /** How a value reads in the tooltip. */
@@ -51,16 +50,15 @@ type TrendProps = {
     percent?: boolean;
     /** The top of the axis, unless a value goes past it, when it is known (100 for percentages). */
     max?: number;
-    /** Lines can start the axis near the data; bars always start at zero. */
+    /** Whether the axis starts at zero, or near the data. */
     zero?: boolean;
     /** Values that are counts: no fractions on the axis. */
     whole?: boolean;
 };
 
-/** Values over time, as bars or as a line. Hover, tap or arrow keys read one out. */
+/** Values over time, as a line. Hover, tap or arrow keys read one out. */
 export function TrendChart({
     points,
-    kind,
     name,
     format,
     target,
@@ -82,16 +80,14 @@ export function TrendChart({
     }
 
     const all = target ? [...values, target.value] : values;
-    const fromZero = kind === 'bar' || zero;
-    const low = fromZero ? Math.min(0, ...all) : Math.min(...all);
-    const high = Math.max(...all, ...(fromZero ? [0] : []), ...(max === undefined ? [] : [max]));
+    const low = zero ? Math.min(0, ...all) : Math.min(...all);
+    const high = Math.max(...all, ...(zero ? [0] : []), ...(max === undefined ? [] : [max]));
     const ticks = ticksFor(low, high === low ? low + 1 : high, whole);
     const bottom = ticks[0];
     const top = ticks.at(-1)!;
     const plotWidth = width - MARGIN.left - MARGIN.right;
     const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
     const slot = plotWidth / points.length;
-    const barWidth = Math.max(1, Math.min(24, slot - 2));
     const x = (index: number) => MARGIN.left + slot * (index + 0.5);
     const y = (value: number) => MARGIN.top + (1 - (value - bottom) / (top - bottom)) * plotHeight;
 
@@ -189,24 +185,7 @@ export function TrendChart({
                         ),
                 )}
 
-                {kind === 'bar' &&
-                    marks.map((mark, index) => {
-                        const height = Math.abs(mark.y - y(0));
-                        const radius = Math.min(4, barWidth / 2, height);
-                        const left = mark.x - barWidth / 2;
-                        // Rounded at the end away from the baseline, up or down.
-                        const way = mark.value < 0 ? -1 : 1;
-
-                        return (
-                            <path
-                                key={mark.key}
-                                className={`chart-bar${selected && active !== index ? ' is-muted' : ''}`}
-                                d={`M${left} ${y(0)} V${mark.y + way * radius} Q${left} ${mark.y} ${left + radius} ${mark.y} H${left + barWidth - radius} Q${left + barWidth} ${mark.y} ${left + barWidth} ${mark.y + way * radius} V${y(0)} Z`}
-                            />
-                        );
-                    })}
-
-                {kind === 'line' && marks.length > 1 && <path className="chart-line" d={line} />}
+                {marks.length > 1 && <path className="chart-line" d={line} />}
 
                 {target && (
                     <>
@@ -227,18 +206,11 @@ export function TrendChart({
                     </>
                 )}
 
-                {kind === 'line' &&
-                    (marks.length <= MAX_MARKERS ? marks : [last]).map((mark) => (
-                        <circle
-                            key={mark.key}
-                            className="chart-dot"
-                            cx={mark.x}
-                            cy={mark.y}
-                            r={4}
-                        />
-                    ))}
+                {(marks.length <= MAX_MARKERS ? marks : [last]).map((mark) => (
+                    <circle key={mark.key} className="chart-dot" cx={mark.x} cy={mark.y} r={4} />
+                ))}
 
-                {selected && kind === 'line' && (
+                {selected && (
                     <>
                         <line
                             className="chart-crosshair"

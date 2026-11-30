@@ -1,5 +1,6 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { ChefHat, ExternalLink, Sunrise } from 'lucide-react';
-import { habitColor } from '@/lib/habitIcons';
+import { habitStyle } from '@/lib/habitIcons';
 import type { CSSProperties } from 'react';
 import { CHEF_URL, type Habit, type Meal } from '@/api/day';
 import type { Item, ItemChanges } from '@/api/items';
@@ -107,8 +108,9 @@ export function RoutineGrid({
     categories,
     onChange,
     onCheckHabit,
-    title = 'Routines this week',
+    title,
 }: GridProps) {
+    const { enabled, inRoutine } = useRoutines();
     const days = childPeriods(week);
     const colorOf = (categoryId: number | null) =>
         categories.find((category) => category.id === categoryId)?.color;
@@ -116,7 +118,6 @@ export function RoutineGrid({
     const habitRows: Row[] = habits.map((habit) => ({
         key: `habit-${habit.id}`,
         title: habit.title,
-        color: habitColor(habit),
         habit,
         cells: days.map((day) => {
             const done = habit.checks.some((check) => check.date === day.key && check.done);
@@ -130,7 +131,7 @@ export function RoutineGrid({
     const groups = new Map<string, Item[]>();
 
     for (const item of items) {
-        if (item.routine !== null && item.status !== 'dropped') {
+        if (inRoutine(item) && item.status !== 'dropped') {
             const key = String(
                 item.recurrence_parent_id ?? (item.recurrence_rule ? item.id : item.title),
             );
@@ -155,11 +156,12 @@ export function RoutineGrid({
         <section className="planner-card p-3 h-100" aria-labelledby="routine-grid">
             <h2 id="routine-grid" className="font-display h4 routine-heading">
                 <Sunrise aria-hidden="true" size={20} />
-                {title}
+                {title ?? (enabled ? 'Routines this week' : 'Habits this week')}
             </h2>
             {rows.length === 0 ? (
                 <p className="text-soft small mb-0">
-                    Routine tasks and habits will line up here, one row each.
+                    {enabled ? 'Routine tasks and habits' : 'Habits'} will line up here, one row
+                    each.
                 </p>
             ) : (
                 <div className="routine-grid-scroll">
@@ -180,9 +182,13 @@ export function RoutineGrid({
                             {rows.map((row) => (
                                 <tr
                                     key={row.key}
-                                    className="cat"
+                                    className={row.habit ? 'cat is-habit' : 'cat'}
                                     style={
-                                        { '--cat': row.color ?? 'var(--accent)' } as CSSProperties
+                                        row.habit
+                                            ? habitStyle(row.habit)
+                                            : ({
+                                                  '--cat': row.color ?? 'var(--accent)',
+                                              } as CSSProperties)
                                     }
                                 >
                                     <th scope="row">

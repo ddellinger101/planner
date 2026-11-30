@@ -27,7 +27,6 @@ import { Filter, RangePicker, Segmented, Stat } from './controls';
 
 const VIEWS = [
     { key: 'line', label: 'Line' },
-    { key: 'bars', label: 'Bars' },
     { key: 'calendar', label: 'Calendar' },
     { key: 'weekdays', label: 'Weekdays' },
     { key: 'compare', label: 'Compare' },
@@ -61,7 +60,7 @@ export default function WorkoutReports() {
     const [view, setView] = useRemembered(
         'reports.workouts.view',
         VIEWS.map(({ key }) => key),
-        'bars',
+        'line',
     );
     const [grain, setGrain] = useState<Grain>('week');
     const [chosenMeasure, setMeasure] = useState<WorkoutMeasure>('sessions');
@@ -230,7 +229,7 @@ export default function WorkoutReports() {
                             ))}
                         </Filter>
                     )}
-                    {['bars', 'line', 'table'].includes(view) && (
+                    {['line', 'table'].includes(view) && (
                         <Segmented
                             label="Group by"
                             options={[
@@ -256,10 +255,9 @@ export default function WorkoutReports() {
                     )}
                 </div>
 
-                {(view === 'bars' || view === 'line') && (
+                {view === 'line' && (
                     <TrendChart
                         points={points}
-                        kind={view === 'bars' ? 'bar' : 'line'}
                         name={label}
                         format={format}
                         whole={whole}

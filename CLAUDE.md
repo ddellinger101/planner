@@ -114,11 +114,15 @@ separate: every theme has both and follows the device (`data-bs-theme`).
   (`Backdrop.tsx`, `BackgroundController`), each widget tinted (`--widget`), large routine icons.
 
 **Palettes** (`users.palette`, `_palettes.scss`) are apart from themes and recolor whichever is on:
-they swap category and habit colors by value, so a new color there must be added to `$cat-colors`.
+they swap category colors by value, so a new color there must be added to `$cat-colors`.
 Checked for contrast in light and dark; check any new hue the same way.
 
 **Routine icons** (`lib/habitIcons.ts`, `Medallion.tsx`) are drawn from tokens, so every theme has
-them. A habit without an icon or color of its own gets one from its name.
+them. A habit without an icon or color of its own gets one from its name. A habit's color is exactly
+its own in every theme, palette and mode: use `habitStyle` with `.cat.is-habit`, never `--cat`.
+
+**Routines** are an advanced option (`users.routines_enabled`, off by default; `useRoutines`). Off,
+habits are one list and a routine task is shown as an ordinary task; the data is kept.
 
 A theme changes tokens first (`--fill`/`--on-fill` for solid controls, `--stroke` for outline
 width, `--rule-style` for the rule between list rows, plus the colors and fonts) and reshapes

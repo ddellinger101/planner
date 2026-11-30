@@ -286,3 +286,26 @@
     background: var(--cat-strong);
     border-radius: 0.25rem;
 }
+
+// All the habits in one card: side by side where there is room.
+.habit-list.is-wide {
+    @include media-breakpoint-up(lg) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 2rem;
+    }
+}
+
+// Any color at all, beyond the ones offered.
+.color-swatch.is-custom {
+    display: grid;
+    place-items: center;
+    color: var(--habit-on, var(--ink));
+    cursor: pointer;
+    background: var(--habit, var(--line-soft));
+
+    &:focus-within {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+}

@@ -71,6 +71,13 @@
     --cat-highlight: color-mix(in srgb, var(--cat) var(--cat-highlight-alpha), transparent);
 }
 
+// A habit's color is its own: no theme, palette or dark mode touches it.
+.cat.is-habit {
+    --cat: var(--habit);
+    --cat-strong: var(--habit);
+    --on-cat: var(--habit-on);
+}
+
 body {
     min-height: 100dvh;
     color: var(--ink);

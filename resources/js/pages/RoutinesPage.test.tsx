@@ -115,7 +115,7 @@ describe('routine editors', () => {
             expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
                 title: 'Drink water',
                 routine: 'morning',
-                color: null, // one to go with its icon, by default
+                color: '#2f8f83', // one to go with its icon, until another is picked
                 icon: null, // one to suit its name, by default
                 target_per_week: 5,
             }),
@@ -158,7 +158,7 @@ describe('routine editors', () => {
         await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true));
     });
 
-    it('gives a habit a color of its own, and takes it away again', async () => {
+    it('gives a habit a color of its own, and another', async () => {
         const { calls } = mockApi({
             ...signedIn(),
             'GET /api/habits': { body: [habit({ color: '#4c9a2a' })] },
@@ -179,12 +179,10 @@ describe('routine editors', () => {
 
         await userEvent.click(await screen.findByRole('button', { name: 'Edit Floss' }));
         dialog = within(screen.getByRole('dialog', { name: 'Edit habit' }));
-        await userEvent.click(
-            dialog.getByRole('radio', { name: 'Automatic, to go with its icon' }),
-        );
+        await userEvent.click(dialog.getByRole('radio', { name: 'Teal' }));
         await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
 
-        await waitFor(() => expect(patches()[1]?.body).toMatchObject({ color: null }));
+        await waitFor(() => expect(patches()[1]?.body).toMatchObject({ color: '#2f8f83' }));
     });
 
     it('moves a habit within its routine without disturbing the others', async () => {

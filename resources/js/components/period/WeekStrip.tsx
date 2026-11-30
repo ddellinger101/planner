@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useState, type DragEvent, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { eventsOn, type CalendarEvent } from '@/api/events';
@@ -47,9 +48,10 @@ export default function WeekStrip({
     onDropOther,
 }: Props) {
     const { user } = useSession();
+    const { inRoutine } = useRoutines();
     const [dropTarget, setDropTarget] = useState<string | null>(null);
     // Routine tasks have the routine grid; here they would swamp each day.
-    const tasks = items.filter((item) => item.status !== 'dropped' && item.routine === null);
+    const tasks = items.filter((item) => item.status !== 'dropped' && !inRoutine(item));
     const colorOf = (item: Item) =>
         categories.find((category) => category.id === item.category_id)?.color ?? 'var(--accent)';
 

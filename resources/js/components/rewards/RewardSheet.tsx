@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useQuery } from '@tanstack/react-query';
 import { Star, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
@@ -40,6 +41,7 @@ export default function RewardSheet({
     target: RewardTarget;
     onClose: () => void;
 }) {
+    const { inRoutine } = useRoutines();
     const { user, household } = useSession();
     const today = useToday();
     const week = periodFromDate('week', today);
@@ -94,7 +96,7 @@ export default function RewardSheet({
         (item) =>
             // Open tasks, plus anything already chosen so it can be un-chosen.
             (item.status === 'open' || selected.has(item.id)) &&
-            item.routine === null &&
+            !inRoutine(item) &&
             (needle === '' || item.title.toLowerCase().includes(needle)),
     );
 

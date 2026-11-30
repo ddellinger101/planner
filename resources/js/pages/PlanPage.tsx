@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, Gift, MapPinOff, Star } from 'lucide-react';
 import {
@@ -100,8 +101,9 @@ export default function PlanPage() {
 function PlanFlow({ period }: StepProps) {
     const today = useToday();
     const navigate = useNavigate();
+    const { enabled } = useRoutines();
     const [params, setParams] = useSearchParams();
-    const steps = stepsFor(period, today);
+    const steps = stepsFor(period, today, enabled);
     // Kept in the address, so coming back from a workout or Settings lands on the same step.
     const step = Math.max(
         0,
@@ -201,7 +203,7 @@ function PlanFlow({ period }: StepProps) {
     );
 }
 
-function stepsFor(period: Period, today: string): Step[] {
+function stepsFor(period: Period, today: string, routines: boolean): Step[] {
     const start = [
         { name: 'Capture', Body: Capture },
         { name: 'Review', Body: Review },
@@ -218,7 +220,7 @@ function stepsFor(period: Period, today: string): Step[] {
                 ...(period.key === today
                     ? [
                           { name: 'Check in', Body: CheckIn },
-                          { name: 'Morning', Body: Morning },
+                          { name: routines ? 'Morning' : 'Habits', Body: Morning },
                       ]
                     : []),
                 { name: 'Workout', Body: WorkoutStep },
@@ -948,9 +950,10 @@ function Done({ period }: StepProps) {
 }
 
 function TasksPlanned({ week }: { week: Period }) {
+    const { inRoutine } = useRoutines();
     const tasks = useItemsBetween(week.start, week.end, null);
     const planned = (tasks.data ?? []).filter(
-        (task) => task.status !== 'dropped' && task.routine === null,
+        (task) => task.status !== 'dropped' && !inRoutine(task),
     );
 
     return (

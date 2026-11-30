@@ -58,6 +58,7 @@ import {
     WineOff,
     type LucideIcon,
 } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import type { Habit } from '@/api/day';
 
 /**
@@ -200,4 +201,24 @@ export function habitColor(habit: HasIcon & { color?: string | null }): string {
     const index = HABIT_ICONS.findIndex((choice) => choice.icon === icon);
 
     return AUTO_COLORS[index % AUTO_COLORS.length];
+}
+
+const luminance = (hex: string) =>
+    [1, 3, 5]
+        .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+        .map((part) => (part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index], 0);
+
+/**
+ * A habit's color for a `.cat.is-habit` element. It is kept apart from `--cat`,
+ * which themes and palettes recolor: a habit's color is always exactly its own.
+ */
+export function habitStyle(habit: Parameters<typeof habitColor>[0]): CSSProperties {
+    const color = habitColor(habit);
+    const contrast = 1.05 / (luminance(color) + 0.05);
+
+    return {
+        '--habit': color,
+        '--habit-on': contrast >= 3 ? '#fff' : '#1b1a21',
+    } as CSSProperties;
 }

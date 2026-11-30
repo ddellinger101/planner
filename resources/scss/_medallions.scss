@@ -73,7 +73,8 @@
     }
 
     .is-empty & {
-        color: var(--cat-strong);
+        // Part ink, so a pale color's icon can still be made out.
+        color: color-mix(in srgb, var(--cat-strong) 55%, var(--ink));
         background: color-mix(in srgb, var(--cat) 13%, var(--card));
         box-shadow: inset 0 0 0 2.5px var(--cat-strong);
     }
@@ -192,8 +193,8 @@
 
     &.is-idle {
         .medallion {
-            filter: grayscale(0.7);
-            opacity: 0.75;
+            // Fainter, but still its own color.
+            opacity: 0.6;
         }
     }
 }
