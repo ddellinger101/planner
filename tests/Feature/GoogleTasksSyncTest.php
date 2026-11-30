@@ -226,7 +226,7 @@ describe('Google to planner', function () {
 
         expect(Item::count())->toBe(0)
             ->and(BrainDumpItem::sole()->only(['bucket', 'title']))->toMatchArray(['title' => 'Find the spare keys'])
-            ->and(BrainDumpItem::sole()->bucket->value)->toBe('other');
+            ->and(BrainDumpItem::sole()->bucket->value)->toBe('could_do');
 
         $this->google->remoteEdit($list, $remote['id'], ['due' => '2027-01-08T00:00:00.000Z']);
         poll();

@@ -34,6 +34,8 @@ class TaskSync
     private const LIST_ALIASES = [
         'finance' => 'finances',
         'get it done' => 'other',
+        // What Personal was called at first.
+        'health' => 'health',
     ];
 
     /** How far back a list's first sync looks for finished and deleted tasks. */
@@ -187,7 +189,7 @@ class TaskSync
                     [
                         'household_id' => $user->household_id,
                         'created_by' => $dump?->created_by ?? $user->id,
-                        'bucket' => $dump?->bucket ?? BrainDumpBucket::Other,
+                        'bucket' => $dump?->bucket ?? BrainDumpBucket::CouldDo,
                         'title' => ($remote['starred'] ? '⭐ ' : '').$remote['title'],
                         'notes' => $remote['notes'],
                         'google_task_id' => $task['id'],

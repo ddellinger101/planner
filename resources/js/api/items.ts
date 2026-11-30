@@ -80,7 +80,7 @@ export const isRepeating = (item: Item) =>
 
 /**
  * Add whose items to ask for. In the default view the server also leaves
- * out Health items that belong to the other person.
+ * out Personal items that belong to the other person.
  */
 export const withPerson = (query: URLSearchParams, person: number | null, ownHealth: boolean) => {
     if (person !== null) {
@@ -234,7 +234,7 @@ export function useCreateItem() {
             api<Item>('/api/items', {
                 method: 'POST',
                 // While looking at one person's planner, a new day task or
-                // anything in Health (which is personal) is theirs: otherwise
+                // anything in Personal (which is personal) is theirs: otherwise
                 // it would be added and vanish from view at once.
                 body:
                     person !== null &&

@@ -19,7 +19,6 @@ import { DayEvents, MealPlan, OverdueStrip, ProgressRing } from '@/components/da
 import JournalCard from '@/components/day/JournalCard';
 import Routines from '@/components/day/Routines';
 import Timeline, { useNowMinutes } from '@/components/day/Timeline';
-import WeightEntry from '@/components/day/WeightEntry';
 import EmptyState from '@/components/EmptyState';
 import DayWorkout from '@/components/workout/DayWorkout';
 import PageHeader from '@/components/PageHeader';
@@ -134,9 +133,7 @@ export default function DayPage({ period }: { period: Period }) {
                                     onChange={change}
                                     onEdit={editItem}
                                     onDelete={(item) => deleteItem.mutate({ id: item.id })}
-                                >
-                                    {category.slug === 'health' && <WeightEntry date={date} />}
-                                </CategoryBox>
+                                />
                             ))}
                         </div>
 
@@ -176,7 +173,7 @@ export default function DayPage({ period }: { period: Period }) {
                                 onAdd={(routine, title) =>
                                     createItem.mutate({
                                         title,
-                                        // Routines are mostly health habits; the editor can change it.
+                                        // Routines are mostly personal; the editor can change it.
                                         category_id: health?.id ?? categories.data?.[0]?.id ?? null,
                                         scope: 'day',
                                         period_key: date,

@@ -24,7 +24,7 @@ export const session: Session = {
 };
 
 export const categories: Category[] = [
-    { id: 1, slug: 'health', name: 'Health', color: '#2f8f83', icon: 'heart-pulse' },
+    { id: 1, slug: 'health', name: 'Personal', color: '#2f8f83', icon: 'heart-pulse' },
     { id: 2, slug: 'only-4-you', name: 'Only 4 You', color: '#8257d6', icon: 'custom:only4you' },
     { id: 3, slug: 'other', name: 'Other', color: '#64748b', icon: 'list-todo' },
 ];

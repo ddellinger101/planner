@@ -5,13 +5,14 @@ import { Sheet } from '@/components/brain/BrainDumpSheets';
 import { useDraft } from '@/lib/useDraft';
 import { parsePeriod } from '@/lib/period';
 import { periodLabel } from '@/lib/periodLabels';
+import WeightEntry from './WeightEntry';
 
 type Props = {
     /** The day's period key. */
     date: string;
 };
 
-/** Gratitude, the day's affirmation and meditation minutes. */
+/** Gratitude, the day's affirmation, meditation minutes and weight: always your own. */
 export default function JournalCard({ date }: Props) {
     const journal = useJournal(date);
     const save = useSaveJournal(date);
@@ -50,6 +51,7 @@ export default function JournalCard({ date }: Props) {
                     save.mutate({ type: 'meditation', minutes: body === '' ? null : Number(body) })
                 }
             />
+            <WeightEntry key={`weight-${date}`} date={date} />
         </section>
     );
 }

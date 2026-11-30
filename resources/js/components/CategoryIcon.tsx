@@ -1,8 +1,18 @@
-import { HeartPulse, House, ListTodo, PiggyBank, Tag, Users, type LucideIcon } from 'lucide-react';
+import {
+    HeartPulse,
+    House,
+    ListTodo,
+    PiggyBank,
+    Tag,
+    UserRound,
+    Users,
+    type LucideIcon,
+} from 'lucide-react';
 import only4YouLogo from '@/assets/icons/only-4-you-logo.png';
 
 // The icon names stored on categories, mapped to Lucide components.
 const LUCIDE: Record<string, LucideIcon> = {
+    'user-round': UserRound,
     'heart-pulse': HeartPulse,
     'piggy-bank': PiggyBank,
     house: House,

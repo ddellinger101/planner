@@ -1,14 +1,9 @@
 import {
-    Apple,
-    Baby,
     CalendarPlus,
     CircleAlert,
-    CircleArrowUp,
     CircleDashed,
-    Mail,
     Phone,
     ShoppingCart,
-    StickyNote,
     type LucideIcon,
 } from 'lucide-react';
 import { useState, type CSSProperties, type DragEvent, type FormEvent } from 'react';
@@ -20,27 +15,20 @@ import {
     type BrainDumpBucket,
     type BrainDumpItem,
 } from '@/api/brainDump';
-import CategoryIcon from '@/components/CategoryIcon';
 import { DumpEditSheet, PlanSheet } from './BrainDumpSheets';
 
 const DRAG_TYPE = 'application/x-planner-dump';
 
-// Each box has its own color and line icon. Only 4 You uses the band's mark.
-const LOOK: Record<BrainDumpBucket, { color: string; icon: LucideIcon | null }> = {
+// Each box has its own color and line icon.
+const LOOK: Record<BrainDumpBucket, { color: string; icon: LucideIcon }> = {
     must_do: { color: '#c2413b', icon: CircleAlert },
-    should_do: { color: '#d99a1c', icon: CircleArrowUp },
     could_do: { color: '#64748b', icon: CircleDashed },
-    call: { color: '#3b7dd8', icon: Phone },
-    email: { color: '#2f8f83', icon: Mail },
     buy: { color: '#c0622d', icon: ShoppingCart },
-    other: { color: '#64748b', icon: StickyNote },
-    health_habits: { color: '#2f8f83', icon: Apple },
-    kids_stuff: { color: '#e8677a', icon: Baby },
-    only_4_you: { color: '#8257d6', icon: null },
+    contact: { color: '#3b7dd8', icon: Phone },
 };
 
 /**
- * The Brain Dump: ten boxes to empty your head into. An item stays in its
+ * The Brain Dump: four boxes to empty your head into. An item stays in its
  * box until it is added to the plan, which gives it a day (or a week) and a
  * category and takes it off the board.
  */
@@ -81,7 +69,7 @@ export default function BrainDumpBoard() {
                     return (
                         <section
                             key={bucket}
-                            className={`cat planner-card dump-box is-${bucket}${dropTarget === bucket ? ' is-drop-target' : ''}`}
+                            className={`cat planner-card dump-box${dropTarget === bucket ? ' is-drop-target' : ''}`}
                             style={{ '--cat': color } as CSSProperties}
                             aria-labelledby={`dump-${bucket}`}
                             onDragOver={(event) => {
@@ -95,11 +83,7 @@ export default function BrainDumpBoard() {
                         >
                             <header className="category-box-header">
                                 <span className="category-box-icon">
-                                    {Icon ? (
-                                        <Icon aria-hidden="true" size={22} />
-                                    ) : (
-                                        <CategoryIcon icon="custom:only4you" size={22} />
-                                    )}
+                                    <Icon aria-hidden="true" size={22} />
                                 </span>
                                 <h2 id={`dump-${bucket}`} className="highlight-heading">
                                     {name}

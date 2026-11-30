@@ -53,10 +53,12 @@ describe('signed out', () => {
 });
 
 // On the Day view a task shows in its category box and again on the schedule,
-// so these look inside the Health box.
-const healthBox = () => within(screen.getByRole('region', { name: 'Health' }));
-const inHealth = async (name: string) =>
-    within(await screen.findByRole('region', { name: 'Health' })).findByRole('checkbox', { name });
+// so these look inside the Personal box.
+const personalBox = () => within(screen.getByRole('region', { name: 'Personal' }));
+const inPersonal = async (name: string) =>
+    within(await screen.findByRole('region', { name: 'Personal' })).findByRole('checkbox', {
+        name,
+    });
 
 describe('the app shell', () => {
     it('opens on today and asks the API for today’s items', async () => {
@@ -66,7 +68,7 @@ describe('the app shell', () => {
 
         const today = todayPeriod('day', 'America/New_York');
 
-        await screen.findByRole('heading', { level: 2, name: 'Health' });
+        await screen.findByRole('heading', { level: 2, name: 'Personal' });
         expect(calls.find((call) => call.path === '/api/items')?.query.get('period_key')).toBe(
             today.key,
         );
@@ -96,7 +98,7 @@ describe('the app shell', () => {
         ).toBeInTheDocument();
         expect(screen.getByText('January 4, 2027')).toBeInTheDocument();
 
-        const health = await screen.findByRole('region', { name: 'Health' });
+        const health = await screen.findByRole('region', { name: 'Personal' });
         expect(await within(health).findAllByRole('checkbox')).toHaveLength(2);
         expect(within(health).getByText('1 of 2 done')).toBeInTheDocument();
 
@@ -120,10 +122,10 @@ describe('the app shell', () => {
         });
 
         renderApp('/day/2027-01-04');
-        await userEvent.click(await inHealth('Morning run'));
+        await userEvent.click(await inPersonal('Morning run'));
 
         await waitFor(() =>
-            expect(healthBox().getByRole('checkbox', { name: 'Morning run' })).toHaveAttribute(
+            expect(personalBox().getByRole('checkbox', { name: 'Morning run' })).toHaveAttribute(
                 'aria-checked',
                 'true',
             ),
@@ -141,10 +143,10 @@ describe('the app shell', () => {
         });
 
         renderApp('/day/2027-01-04');
-        await userEvent.click(await inHealth('Morning run'));
+        await userEvent.click(await inPersonal('Morning run'));
 
         await waitFor(() =>
-            expect(healthBox().getByRole('checkbox', { name: 'Morning run' })).toHaveAttribute(
+            expect(personalBox().getByRole('checkbox', { name: 'Morning run' })).toHaveAttribute(
                 'aria-checked',
                 'false',
             ),
@@ -158,7 +160,7 @@ describe('the app shell', () => {
         });
 
         renderApp('/week/2027-W01');
-        const input = await screen.findByRole('textbox', { name: 'Add a Health goal' });
+        const input = await screen.findByRole('textbox', { name: 'Add a Personal goal' });
         await userEvent.type(input, 'Run three times{Enter}');
 
         await waitFor(() =>
@@ -208,6 +210,7 @@ describe('the app shell', () => {
     it('keeps your place when switching from a day to its week and month', async () => {
         mockApi(signedIn());
 
+        window.localStorage.setItem('planner.rail-more', 'open');
         renderApp('/day/2027-01-31');
         await screen.findByRole('heading', { level: 1, name: 'Sunday' });
 
@@ -253,11 +256,11 @@ describe('the app shell', () => {
         expect(window.localStorage.getItem('planner.person')).toBeNull();
     });
 
-    it('starts on Default: everything shared, but only your own Health', async () => {
+    it('starts on Default: everything shared, but only your own Personal', async () => {
         const { calls } = mockApi(signedIn());
 
         renderApp('/day/2027-01-04');
-        await screen.findByRole('heading', { level: 2, name: 'Health' });
+        await screen.findByRole('heading', { level: 2, name: 'Personal' });
 
         expect(screen.getByRole('button', { name: 'Default' })).toHaveAttribute(
             'aria-pressed',
@@ -269,7 +272,7 @@ describe('the app shell', () => {
 
         expect(listed().at(-1)?.query.get('own_health')).toBe('1');
 
-        // Both shows the other person's Health too.
+        // Both shows the other person's Personal too.
         await userEvent.click(screen.getByRole('button', { name: 'Both' }));
         await waitFor(() => expect(listed().at(-1)?.query.has('own_health')).toBe(false));
     });
@@ -279,7 +282,7 @@ describe('the app shell', () => {
         const { calls } = mockApi(signedIn());
 
         renderApp('/day/2027-01-04');
-        await screen.findByRole('heading', { level: 2, name: 'Health' });
+        await screen.findByRole('heading', { level: 2, name: 'Personal' });
 
         await waitFor(() =>
             expect(calls.find((call) => call.path === '/api/habits')?.query.get('person')).toBe(
@@ -301,7 +304,7 @@ describe('the app shell', () => {
 
         renderApp('/day/2027-01-04');
 
-        await screen.findByRole('heading', { level: 2, name: 'Health' });
+        await screen.findByRole('heading', { level: 2, name: 'Personal' });
         expect(calls.find((call) => call.path === '/api/items')?.query.get('person')).toBe('2');
     });
 
@@ -326,13 +329,29 @@ describe('the app shell', () => {
         expect(links.map((link) => link.textContent)).toEqual([
             'Day',
             'Week',
-            'Month',
+            'Workout',
             'Routines',
-            'Brain Dump',
-            'More',
+            'More…',
         ]);
         expect(links[3]).toHaveAttribute('aria-current', 'page');
-        expect(links[5]).not.toHaveAttribute('aria-current');
+        expect(links[4]).not.toHaveAttribute('aria-current');
+    });
+
+    it('unfolds the rest of the menu in the rail', async () => {
+        mockApi(signedIn());
+
+        renderApp('/routines');
+
+        const rail = within((await screen.findAllByRole('navigation', { name: 'Main' }))[0]);
+        const names = () => rail.getAllByRole('link').map((link) => link.textContent);
+        const main = ['Day', 'Week', 'Workout', 'Routines'];
+        expect(names()).toEqual(main);
+
+        await userEvent.click(rail.getByRole('button', { name: 'More…' }));
+        expect(names()).toEqual([
+            ...main,
+            ...['Month', 'Quarter', 'Year', 'Brain Dump', 'Reports', 'Rewards', 'Settings'],
+        ]);
     });
 
     it('lights “More” for the quarter and the year', async () => {
@@ -341,7 +360,7 @@ describe('the app shell', () => {
         renderApp('/quarter/2027-Q1');
 
         const bar = (await screen.findAllByRole('navigation', { name: 'Main' }))[1];
-        expect(within(bar).getByRole('link', { name: 'More' })).toHaveAttribute(
+        expect(within(bar).getByRole('link', { name: 'More…' })).toHaveAttribute(
             'aria-current',
             'page',
         );
@@ -360,9 +379,10 @@ describe('the app shell', () => {
 
         // What the phone's bottom bar has no room for.
         expect(links).toEqual([
+            ['Month', '/month'],
             ['Quarter', '/quarter'],
             ['Year', '/year'],
-            ['Workout', '/workout'],
+            ['Brain Dump', '/brain-dump'],
             ['Reports', '/reports'],
             ['Rewards', '/rewards'],
             ['Settings', '/settings'],
@@ -406,7 +426,7 @@ describe('quick add', () => {
         expect(within(dialog).getByText('Monday, Jan 4')).toBeInTheDocument();
 
         await userEvent.type(within(dialog).getByLabelText('What needs doing?'), 'Dentist');
-        await userEvent.click(within(dialog).getByRole('radio', { name: 'Health' }));
+        await userEvent.click(within(dialog).getByRole('radio', { name: 'Personal' }));
         await userEvent.type(within(dialog).getByLabelText('Time (optional)'), '15:30');
         await userEvent.click(within(dialog).getByRole('button', { name: 'Star this' }));
         await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));

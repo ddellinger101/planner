@@ -20,8 +20,7 @@
     border-radius: 2rem;
 }
 
-// Laid out like the paper template: three priority boxes on top, then
-// Call, Email and Buy, then the last four across the bottom.
+// Four boxes, two by two where there is room.
 .dump-board {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -30,27 +29,12 @@
     @include media-breakpoint-up(md) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    @include media-breakpoint-up(xl) {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-    }
 }
 
 .dump-box {
     display: flex;
     flex-direction: column;
     min-height: 11rem;
-
-    @include media-breakpoint-up(xl) {
-        grid-column: span 4;
-
-        &.is-other,
-        &.is-health_habits,
-        &.is-kids_stuff,
-        &.is-only_4_you {
-            grid-column: span 3;
-        }
-    }
 
     &.is-drop-target {
         background: color-mix(in srgb, var(--cat) 14%, var(--card));

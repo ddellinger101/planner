@@ -4,7 +4,7 @@ import { useSession } from '@/context/SessionContext';
 
 /**
  * Whose planner to show. "Default" is everything the household shares plus
- * your own Health; "Both" adds the other person's Health; a name narrows to
+ * your own Personal; "Both" adds the other person's Personal; a name narrows to
  * that person. Hidden for a household of one.
  */
 export default function PersonFilter() {
@@ -20,7 +20,7 @@ export default function PersonFilter() {
             <button
                 type="button"
                 aria-pressed={view === 'default'}
-                title="Everything shared, and your own Health"
+                title="Everything shared, and your own Personal"
                 onClick={() => setView('default')}
             >
                 Default
@@ -28,7 +28,7 @@ export default function PersonFilter() {
             <button
                 type="button"
                 aria-pressed={view === 'both'}
-                title="Everything, including each other’s Health"
+                title="Everything, including each other’s Personal"
                 onClick={() => setView('both')}
             >
                 Both

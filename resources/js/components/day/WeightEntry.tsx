@@ -2,7 +2,7 @@ import { Scale } from 'lucide-react';
 import { useSaveWeight, useWeightOn } from '@/api/day';
 import { useDraft } from '@/lib/useDraft';
 
-/** The day's weight, entered right in the Health box. It is personal to whoever is signed in. */
+/** The day's weight, entered with the journal. It is personal to whoever is signed in. */
 export default function WeightEntry({ date }: { date: string }) {
     const entry = useWeightOn(date);
     const save = useSaveWeight(date);
@@ -26,24 +26,26 @@ export default function WeightEntry({ date }: { date: string }) {
     };
 
     return (
-        <div className="weight-entry">
+        <div className="journal-line">
             <label htmlFor={`weight-${date}`}>
-                <Scale aria-hidden="true" size={16} /> Weight
+                <Scale aria-hidden="true" size={18} /> Weight
             </label>
-            <input
-                id={`weight-${date}`}
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min="1"
-                max="999"
-                value={draft.value}
-                disabled={!entry.isSuccess}
-                onChange={(event) => draft.set(event.target.value)}
-                onBlur={commit}
-                onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-            />
-            <span className="text-soft small">lb</span>
+            <div className="journal-field">
+                <input
+                    id={`weight-${date}`}
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min="1"
+                    max="999"
+                    value={draft.value}
+                    disabled={!entry.isSuccess}
+                    onChange={(event) => draft.set(event.target.value)}
+                    onBlur={commit}
+                    onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+                />
+                <span className="text-soft small">lb</span>
+            </div>
         </div>
     );
 }

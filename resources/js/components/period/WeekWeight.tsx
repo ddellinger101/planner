@@ -70,7 +70,7 @@ export default function WeekWeight({ week, today }: { week: Period; today: strin
                 <p className="text-soft small mb-0 week-weight-empty">
                     {goals.isPending
                         ? 'Loading…'
-                        : 'No weight goals set. Add one in the Health box of a week, month, quarter or year.'}
+                        : 'No weight goals set. Add one in the Personal box of a week, month, quarter or year.'}
                 </p>
             ) : (
                 <dl className="week-weight-goals">

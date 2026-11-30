@@ -16,7 +16,7 @@ class BrainDumpItem extends Model
 
     protected $attributes = ['sort' => 0];
 
-    protected $hidden = ['google_task_id', 'google_task_list_id', 'google_etag', 'googleTaskList'];
+    protected $hidden = ['google_task_id', 'google_task_list_id', 'google_etag', 'googleTaskList', 'category_id'];
 
     protected $appends = ['from_google', 'suggested_category_id'];
 
@@ -47,10 +47,11 @@ class BrainDumpItem extends Model
     /**
      * The category to pre-select when this is added to the plan. A task from
      * Google belongs to the category of the list it came from, so planning
-     * it doesn't move it to another list.
+     * it doesn't move it to another list. `category_id` is what an item kept
+     * from the old boxes that named a category.
      */
     protected function suggestedCategoryId(): Attribute
     {
-        return Attribute::get(fn () => $this->googleTaskList?->category_id);
+        return Attribute::get(fn () => $this->googleTaskList?->category_id ?? $this->category_id);
     }
 }

@@ -193,17 +193,15 @@ describe('brain dump', function () {
                 'assignee_user_id' => $user->id,
             ]);
     })->with([
-        ['health_habits', 'health'],
-        ['kids_stuff', 'family'],
-        ['only_4_you', 'only-4-you'],
         ['buy', 'home'],
         ['must_do', 'other'],
-        ['call', 'other'],
+        ['contact', 'other'],
+        ['could_do', 'other'],
     ]);
 
     it('takes assigned items off the board and counts them for the week', function () {
         signIn();
-        $kept = $this->postJson('/api/brain-dump', ['bucket' => 'call', 'title' => 'Call mom'])->json('id');
+        $kept = $this->postJson('/api/brain-dump', ['bucket' => 'contact', 'title' => 'Call mom'])->json('id');
         $sent = $this->postJson('/api/brain-dump', ['bucket' => 'buy', 'title' => 'Light bulbs'])->json('id');
 
         $this->postJson("/api/brain-dump/{$sent}/assign", [
@@ -222,7 +220,7 @@ describe('brain dump', function () {
 
     it('can send an item to a week instead of a day', function () {
         signIn();
-        $id = $this->postJson('/api/brain-dump', ['bucket' => 'should_do', 'title' => 'Plan trip'])->json('id');
+        $id = $this->postJson('/api/brain-dump', ['bucket' => 'could_do', 'title' => 'Plan trip'])->json('id');
 
         $this->postJson("/api/brain-dump/{$id}/assign", ['period_key' => '2027-W02', 'due_time' => '09:00'])
             ->assertCreated()
@@ -232,7 +230,7 @@ describe('brain dump', function () {
     it('starts a repeating series when an item is added to the plan with a rule', function () {
         $this->travelTo('2027-01-04 17:00:00');
         signIn();
-        $id = $this->postJson('/api/brain-dump', ['bucket' => 'health_habits', 'title' => 'Take vitamins'])->json('id');
+        $id = $this->postJson('/api/brain-dump', ['bucket' => 'must_do', 'title' => 'Take vitamins'])->json('id');
 
         $this->postJson("/api/brain-dump/{$id}/assign", ['period_key' => '2027-01-04', 'recurrence_rule' => 'FREQ=DAILY'])
             ->assertCreated()
@@ -243,8 +241,8 @@ describe('brain dump', function () {
 
     it('rejects a bad rule, and ignores a rule on a goal', function () {
         signIn();
-        $a = $this->postJson('/api/brain-dump', ['bucket' => 'call', 'title' => 'A'])->json('id');
-        $b = $this->postJson('/api/brain-dump', ['bucket' => 'call', 'title' => 'B'])->json('id');
+        $a = $this->postJson('/api/brain-dump', ['bucket' => 'contact', 'title' => 'A'])->json('id');
+        $b = $this->postJson('/api/brain-dump', ['bucket' => 'contact', 'title' => 'B'])->json('id');
 
         $this->postJson("/api/brain-dump/{$a}/assign", ['period_key' => '2027-01-04', 'recurrence_rule' => 'FREQ=NEVER'])
             ->assertJsonValidationErrors('recurrence_rule');
@@ -258,7 +256,7 @@ describe('brain dump', function () {
     it('moves an item between buckets and is hidden from other households', function () {
         $stranger = User::factory()->create();
         $theirs = BrainDumpItem::create([
-            'household_id' => $stranger->household_id, 'created_by' => $stranger->id, 'bucket' => 'call', 'title' => 'Theirs',
+            'household_id' => $stranger->household_id, 'created_by' => $stranger->id, 'bucket' => 'contact', 'title' => 'Theirs',
         ]);
 
         signIn();
