@@ -75,15 +75,16 @@ describe('weight', () => {
         renderApp('/weight');
         await screen.findByText('Latest');
 
-        const ranged = () => calls.filter((call) => call.path === '/api/weight').at(-1)!.query;
-        expect(ranged().get('from')).toBe(daysAgo(91));
-        expect(ranged().get('to')).toBe(today.key);
+        const ranged = () => calls.filter((call) => call.path === '/api/weight').at(-1)?.query;
+        // The page is on screen before it has asked for anything.
+        await waitFor(() => expect(ranged()?.get('from')).toBe(daysAgo(91)));
+        expect(ranged()?.get('to')).toBe(today.key);
 
         await userEvent.click(screen.getByRole('button', { name: 'Last month' }));
-        await waitFor(() => expect(ranged().get('from')).toBe(daysAgo(30)));
+        await waitFor(() => expect(ranged()?.get('from')).toBe(daysAgo(30)));
 
         await userEvent.click(screen.getByRole('button', { name: 'All time' }));
-        await waitFor(() => expect(ranged().has('from')).toBe(false));
+        await waitFor(() => expect(ranged()?.has('from')).toBe(false));
     });
 
     it('logs a weight for a chosen day', async () => {
