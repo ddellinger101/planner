@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useEffect, useState, type CSSProperties, type DragEvent } from 'react';
 import type { CalendarEvent } from '@/api/events';
 import type { Item, ItemChanges } from '@/api/items';
@@ -148,10 +149,12 @@ export default function Timeline({
 }: Props) {
     const [dropTarget, setDropTarget] = useState<number | 'anytime' | null>(null);
     const active = items.filter((item) => item.status !== 'dropped');
+    const { inRoutine } = useRoutines();
+
     // "Anytime" is what is still waiting for a slot: finished tasks and routine
     // tasks (which have their own checklists) would only crowd it.
     const untimed = active.filter(
-        (item) => !item.due_time && item.status === 'open' && item.routine === null,
+        (item) => !item.due_time && item.status === 'open' && !inRoutine(item),
     );
     const blocks = layOut(
         active.filter((item) => item.due_time),

@@ -49,7 +49,7 @@ export default function GoalCheckup({ goals, period }: { goals: Item[]; period: 
                 <section className="planner-card p-3 mb-3" aria-label="Goals that are habits">
                     <h3 className="font-display h4">Already habits</h3>
                     <p className="text-soft small">
-                        You check these off in your routines, so they don’t need to be goals too.
+                        You check these off as habits, so they don’t need to be goals too.
                     </p>
                     <ul className="goal-checkup">
                         {covered.map(({ goal, habit }) => (

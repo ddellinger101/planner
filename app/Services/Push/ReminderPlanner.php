@@ -175,7 +175,10 @@ class ReminderPlanner
         ], $itemId);
     }
 
-    /** A nudge for the morning or evening routine, if anything in it is still to do. */
+    /**
+     * A nudge for the morning or evening routine, if anything in it is still to
+     * do. Without routines, it is about every habit there is.
+     */
     private function routine(User $user, CarbonImmutable $local, string $routine): void
     {
         $today = $local->toDateString();
@@ -185,11 +188,13 @@ class ReminderPlanner
             ->where('status', ItemStatus::Open)
             ->where('routine', $routine)
             ->whereDate('due_date', $today)
+            // Without routines these are ordinary tasks.
+            ->when(! $user->routines_enabled, fn (Builder $q) => $q->whereRaw('1 = 0'))
             ->count();
 
         $habits = Habit::withoutGlobalScopes()
             ->where('user_id', $user->id)
-            ->where('routine', $routine)
+            ->when($user->routines_enabled, fn (Builder $q) => $q->where('routine', $routine))
             ->where(fn (Builder $q) => $q->whereNull('active_from')->orWhereDate('active_from', '<=', $today))
             ->where(fn (Builder $q) => $q->whereNull('active_to')->orWhereDate('active_to', '>=', $today))
             ->whereDoesntHave('checks', fn (Builder $q) => $q->whereDate('date', $today)->where('done', true))
@@ -202,8 +207,11 @@ class ReminderPlanner
         }
 
         $this->notifier->notifyOnce($user, "{$routine}_routine", "routine:{$routine}:{$today}", [
-            'title' => ucfirst($routine).' routine',
-            'body' => $count === 1 ? '1 thing to do.' : "{$count} things to do.",
+            'title' => $user->routines_enabled ? ucfirst($routine).' routine' : 'Habits',
+            'body' => match (true) {
+                $user->routines_enabled => $count === 1 ? '1 thing to do.' : "{$count} things to do.",
+                default => $count === 1 ? '1 habit to do.' : "{$count} habits to do.",
+            },
             'url' => "/day/{$today}",
         ]);
     }

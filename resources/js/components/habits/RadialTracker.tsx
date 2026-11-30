@@ -1,5 +1,4 @@
-import type { CSSProperties } from 'react';
-import { habitColor } from '@/lib/habitIcons';
+import { habitStyle } from '@/lib/habitIcons';
 import type { Habit } from '@/api/day';
 import { HabitMedallion } from '@/components/Medallion';
 import { periodDays, type Period } from '@/lib/period';
@@ -65,11 +64,7 @@ export default function RadialTracker({ month, habits, today }: Props) {
                     );
 
                     return (
-                        <g
-                            key={habit.id}
-                            className="cat"
-                            style={{ '--cat': habitColor(habit) } as CSSProperties}
-                        >
+                        <g key={habit.id} className="cat is-habit" style={habitStyle(habit)}>
                             {days.map((day, dayIndex) => (
                                 <path
                                     key={day.key}
@@ -125,11 +120,7 @@ export default function RadialTracker({ month, habits, today }: Props) {
                     const count = habit.checks.filter((check) => check.done).length;
 
                     return (
-                        <li
-                            key={habit.id}
-                            className="cat"
-                            style={{ '--cat': habitColor(habit) } as CSSProperties}
-                        >
+                        <li key={habit.id} className="cat is-habit" style={habitStyle(habit)}>
                             <HabitMedallion habit={habit} size="small" />
                             <span className="radial-legend-title">{habit.title}</span>
                             <span className="text-soft">

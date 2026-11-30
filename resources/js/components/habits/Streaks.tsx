@@ -1,9 +1,9 @@
 import { Flame } from 'lucide-react';
-import { createElement, type CSSProperties } from 'react';
+import { createElement } from 'react';
 import type { Habit } from '@/api/day';
 import type { HabitStats } from '@/api/habits';
 import { HabitMedallion } from '@/components/Medallion';
-import { iconOf, habitColor } from '@/lib/habitIcons';
+import { iconOf, habitStyle } from '@/lib/habitIcons';
 
 type Props = {
     habits: Habit[];
@@ -35,8 +35,8 @@ export default function Streaks({ habits, stats, compact = false }: Props) {
                 {streaks.map(({ habit, current_streak, best_streak, streak_unit }) => (
                     <li
                         key={habit.id}
-                        className={`streak-tile cat${current_streak === 0 ? ' is-idle' : ''}`}
-                        style={{ '--cat': habitColor(habit) } as CSSProperties}
+                        className={`streak-tile cat is-habit${current_streak === 0 ? ' is-idle' : ''}`}
+                        style={habitStyle(habit)}
                     >
                         <HabitMedallion
                             habit={habit}

@@ -1,5 +1,5 @@
-import { useState, type CSSProperties } from 'react';
-import { habitColor } from '@/lib/habitIcons';
+import { useState } from 'react';
+import { habitStyle } from '@/lib/habitIcons';
 import type { Habit } from '@/api/day';
 import Burst from '@/components/Burst';
 import { HabitMedallion } from '@/components/Medallion';
@@ -27,8 +27,8 @@ export default function HabitRow({ habit, onCheck }: Props) {
 
     return (
         <li
-            className={`cat task-row habit-row${done ? ' is-done' : ''}`}
-            style={{ '--cat': habitColor(habit) } as CSSProperties}
+            className={`cat is-habit task-row habit-row${done ? ' is-done' : ''}`}
+            style={habitStyle(habit)}
         >
             <button
                 type="button"

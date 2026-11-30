@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { Link, Navigate, useParams } from 'react-router';
 import PageHeader from '@/components/PageHeader';
 import RoutineReports from '@/components/reports/RoutineReports';
@@ -13,6 +14,7 @@ const TABS = [
 /** Reports are personal: they only ever show the signed-in person's own record. */
 export default function ReportsPage() {
     const { tab: key = 'routines' } = useParams();
+    const { enabled } = useRoutines();
     const tab = TABS.find((candidate) => candidate.key === key);
 
     if (!tab) {
@@ -30,7 +32,7 @@ export default function ReportsPage() {
                             to={`/reports/${one.key}`}
                             aria-current={one === tab ? 'page' : undefined}
                         >
-                            {one.label}
+                            {one.key === 'routines' && !enabled ? 'Habits' : one.label}
                         </Link>
                     ))}
                 </nav>

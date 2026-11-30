@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, CircleAlert } from 'lucide-react';
 import { useState } from 'react';
@@ -220,6 +221,8 @@ function Preferences({ preferences, disabled, onChange }: PreferencesProps) {
         />
     );
 
+    const { enabled: routines } = useRoutines();
+
     return (
         <fieldset className="reminders">
             <legend className="field-label">Remind me</legend>
@@ -243,12 +246,20 @@ function Preferences({ preferences, disabled, onChange }: PreferencesProps) {
                 </select>
             </div>
             <div className="reminder-row">
-                {toggle('morning', 'Morning routine')}
-                {time('morning_time', 'Morning routine reminder time', preferences.morning)}
+                {toggle('morning', routines ? 'Morning routine' : 'Habits, in the morning')}
+                {time(
+                    'morning_time',
+                    routines ? 'Morning routine reminder time' : 'Morning habits reminder time',
+                    preferences.morning,
+                )}
             </div>
             <div className="reminder-row">
-                {toggle('evening', 'Evening routine')}
-                {time('evening_time', 'Evening routine reminder time', preferences.evening)}
+                {toggle('evening', routines ? 'Evening routine' : 'Habits, in the evening')}
+                {time(
+                    'evening_time',
+                    routines ? 'Evening routine reminder time' : 'Evening habits reminder time',
+                    preferences.evening,
+                )}
             </div>
             <div className="reminder-row">
                 {toggle('weekly', 'Sunday: plan the week')}

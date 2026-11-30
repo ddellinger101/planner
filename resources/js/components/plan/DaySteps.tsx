@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, Star } from 'lucide-react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
@@ -37,6 +38,7 @@ type StepProps = { period: Period };
 /** Your own day: its tasks and the ones you share, whatever view is chosen. */
 function useMyDay(date: string) {
     const { user } = useSession();
+    const { inRoutine } = useRoutines();
     const items = useItems({ periodKey: date, person: user.id });
     const live = (items.data ?? []).filter((item) => item.status !== 'dropped');
     const updateItem = useUpdateItem();
@@ -44,8 +46,8 @@ function useMyDay(date: string) {
     return {
         loaded: items.isSuccess,
         /** The routine checklists are kept apart from the rest of the day. */
-        tasks: live.filter((item) => item.routine === null),
-        routine: live.filter((item) => item.routine !== null),
+        tasks: live.filter((item) => !inRoutine(item)),
+        routine: live.filter(inRoutine),
         change: (item: Item, changes: ItemChanges) => updateItem.mutate({ id: item.id, changes }),
     };
 }
@@ -83,11 +85,13 @@ export function Morning({ period }: StepProps) {
     const habits = useHabitsOn(period.key, user.id);
     const check = useCheckHabit();
     const { routine, change } = useMyDay(period.key);
+    const { enabled } = useRoutines();
     const of = (...when: Habit['routine'][]) =>
         when.flatMap((one) => (habits.data ?? []).filter((habit) => habit.routine === one));
     const tasks = routine.filter((item) => item.routine === 'morning');
-    const morning = of('morning');
-    const later = of('anytime', 'evening');
+    // Without routines they are one list, in the order they were put in.
+    const morning = enabled ? of('morning') : (habits.data ?? []);
+    const later = enabled ? of('anytime', 'evening') : [];
 
     const rows = (list: Habit[]) =>
         list.map((habit) => (
@@ -100,14 +104,18 @@ export function Morning({ period }: StepProps) {
 
     return (
         <>
-            <StepIntro title="Morning habits first">
+            <StepIntro title={enabled ? 'Morning habits first' : 'Habits first'}>
                 Check off what’s done, and do what isn’t before the day fills up.
             </StepIntro>
             <div className="plan-narrow">
-                <section className="planner-card p-3 mb-3" aria-label="Morning habits">
+                <section
+                    className="planner-card p-3 mb-3"
+                    aria-label={enabled ? 'Morning habits' : 'Habits'}
+                >
                     {habits.isSuccess && morning.length + tasks.length === 0 ? (
                         <p className="text-soft mb-0">
-                            No morning habits yet. Add some in <Link to="/routines">Routines</Link>.
+                            No {enabled && 'morning '}habits yet. Add some in{' '}
+                            <Link to="/routines">{enabled ? 'Routines' : 'Habits'}</Link>.
                         </p>
                     ) : (
                         <ul className="task-list">
@@ -491,6 +499,7 @@ export function DayDone({ period }: StepProps) {
     const date = period.key;
     const { user } = useSession();
     const isToday = date === useToday();
+    const { enabled } = useRoutines();
     const { tasks } = useMyDay(date);
     const habits = useHabitsOn(date, user.id);
     const events = useEvents(date, date);
@@ -498,7 +507,7 @@ export function DayDone({ period }: StepProps) {
     const starred = tasks.filter((task) => task.starred && task.status === 'open');
     const workouts = tasks.filter((task) => task.workout_routine_id);
     const morningLeft = (habits.data ?? []).filter(
-        (habit) => habit.routine === 'morning' && !isChecked(habit),
+        (habit) => (!enabled || habit.routine === 'morning') && !isChecked(habit),
     );
 
     return (
@@ -508,7 +517,7 @@ export function DayDone({ period }: StepProps) {
                 <Figure label="Tasks">{tasks.length}</Figure>
                 <Figure label="Events">{dayEvents.length}</Figure>
                 {isToday && (
-                    <Figure label="Morning habits left">
+                    <Figure label={enabled ? 'Morning habits left' : 'Habits left'}>
                         {habits.isSuccess ? morningLeft.length : '–'}
                     </Figure>
                 )}

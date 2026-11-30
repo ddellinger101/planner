@@ -18,6 +18,7 @@ class MeController extends Controller
         return response()->json([
             'user' => $user->only([
                 'id', 'name', 'email', 'avatar_url', 'color', 'timezone', 'day_start_hour', 'day_end_hour', 'theme', 'palette', 'background', 'background_photo',
+                'routines_enabled',
             ]),
             'household' => [
                 'id' => $user->household_id,
@@ -38,6 +39,7 @@ class MeController extends Controller
             'color' => ['hex_color'],
             'timezone' => ['timezone:all'],
             'theme' => [Rule::in(User::THEMES)],
+            'routines_enabled' => ['boolean'],
             'palette' => [Rule::in(User::PALETTES)],
             // Their own photo can only be chosen once there is one.
             'background' => [Rule::in($user->background_photo ? User::BACKGROUNDS : array_diff(User::BACKGROUNDS, ['photo']))],

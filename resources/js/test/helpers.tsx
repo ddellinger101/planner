@@ -20,6 +20,8 @@ export const session: Session = {
         palette: 'theme',
         background: 'hills',
         background_photo: null,
+        // Off for a new person; on here, where most of what it adds is tested. HabitsOnly covers off.
+        routines_enabled: true,
         day_start_hour: 6,
         day_end_hour: 23,
     },

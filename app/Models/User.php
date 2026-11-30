@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
     'household_id', 'name', 'email', 'email_verified_at', 'avatar_url', 'color', 'timezone',
-    'notification_preferences', 'day_start_hour', 'day_end_hour', 'theme', 'palette', 'background', 'background_photo',
+    'notification_preferences', 'day_start_hour', 'day_end_hour', 'theme', 'palette', 'background', 'background_photo', 'routines_enabled',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -30,6 +30,7 @@ class User extends Authenticatable
         'theme' => 'fun',
         'palette' => 'theme',
         'background' => 'hills',
+        'routines_enabled' => false,
     ];
 
     /**
@@ -43,6 +44,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'notification_preferences' => 'array',
             'report_settings' => 'array',
+            'routines_enabled' => 'boolean',
             'password' => 'hashed',
         ];
     }

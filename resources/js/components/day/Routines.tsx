@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { Repeat } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Habit } from '@/api/day';
@@ -45,7 +46,10 @@ export default function Routines({
     const [title, setTitle] = useState('');
     const [routine, setRoutine] = useState<Routine>('morning');
     const live = items.filter((item) => item.status !== 'dropped');
-    const ordered = HABIT_ORDER.flatMap((key) => habits.filter((habit) => habit.routine === key));
+    const { enabled } = useRoutines();
+    const ordered = enabled
+        ? HABIT_ORDER.flatMap((key) => habits.filter((habit) => habit.routine === key))
+        : habits;
     const colorOf = (categoryId: number | null) =>
         categories.find((category) => category.id === categoryId)?.color;
 
@@ -62,13 +66,15 @@ export default function Routines({
         <section className="planner-card routine-card" aria-labelledby="day-routines">
             <h2 id="day-routines" className="font-display h4 routine-heading">
                 <Repeat aria-hidden="true" size={20} />
-                Routines &amp; habits
+                {enabled ? 'Routines & habits' : 'Habits'}
             </h2>
 
             <Streaks habits={ordered} stats={stats} compact />
 
             {ordered.length + live.length === 0 && (
-                <p className="category-box-empty">No habits or routine tasks yet.</p>
+                <p className="category-box-empty">
+                    {enabled ? 'No habits or routine tasks yet.' : 'No habits yet.'}
+                </p>
             )}
 
             {ordered.length > 0 && (
@@ -109,25 +115,27 @@ export default function Routines({
                 );
             })}
 
-            <form className="inline-add routine-add" onSubmit={submit}>
-                <input
-                    type="text"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder="Add a routine task…"
-                    aria-label="Add a routine task"
-                    maxLength={255}
-                    enterKeyHint="done"
-                />
-                <select
-                    value={routine}
-                    onChange={(event) => setRoutine(event.target.value as Routine)}
-                    aria-label="Which routine"
-                >
-                    <option value="morning">Morning</option>
-                    <option value="evening">Evening</option>
-                </select>
-            </form>
+            {enabled && (
+                <form className="inline-add routine-add" onSubmit={submit}>
+                    <input
+                        type="text"
+                        value={title}
+                        onChange={(event) => setTitle(event.target.value)}
+                        placeholder="Add a routine task…"
+                        aria-label="Add a routine task"
+                        maxLength={255}
+                        enterKeyHint="done"
+                    />
+                    <select
+                        value={routine}
+                        onChange={(event) => setRoutine(event.target.value as Routine)}
+                        aria-label="Which routine"
+                    >
+                        <option value="morning">Morning</option>
+                        <option value="evening">Evening</option>
+                    </select>
+                </form>
+            )}
         </section>
     );
 }

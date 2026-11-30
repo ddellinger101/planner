@@ -1,3 +1,4 @@
+import { useRoutines } from '@/lib/useRoutines';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
@@ -59,6 +60,7 @@ export default function ItemSheet({ target, onClose, onMakeEvent }: Props) {
     const createItem = useCreateItem();
     const updateItem = useUpdateItem();
     const deleteItem = useDeleteItem();
+    const { enabled: routines } = useRoutines();
     const titleInput = useRef<HTMLInputElement>(null);
 
     const item = target.kind === 'edit' ? target.item : null;
@@ -372,25 +374,27 @@ export default function ItemSheet({ target, onClose, onMakeEvent }: Props) {
                                         onChange={setRule}
                                     />
                                 </div>
-                                <div className="col-12 col-sm-5">
-                                    <label className="field-label" htmlFor="item-sheet-routine">
-                                        Routine
-                                    </label>
-                                    <select
-                                        id="item-sheet-routine"
-                                        className="field-input"
-                                        value={routine ?? ''}
-                                        onChange={(event) =>
-                                            setRoutine(
-                                                (event.target.value || null) as Routine | null,
-                                            )
-                                        }
-                                    >
-                                        <option value="">Not part of a routine</option>
-                                        <option value="morning">Morning routine</option>
-                                        <option value="evening">Evening routine</option>
-                                    </select>
-                                </div>
+                                {routines && (
+                                    <div className="col-12 col-sm-5">
+                                        <label className="field-label" htmlFor="item-sheet-routine">
+                                            Routine
+                                        </label>
+                                        <select
+                                            id="item-sheet-routine"
+                                            className="field-input"
+                                            value={routine ?? ''}
+                                            onChange={(event) =>
+                                                setRoutine(
+                                                    (event.target.value || null) as Routine | null,
+                                                )
+                                            }
+                                        >
+                                            <option value="">Not part of a routine</option>
+                                            <option value="morning">Morning routine</option>
+                                            <option value="evening">Evening routine</option>
+                                        </select>
+                                    </div>
+                                )}
                             </div>
                         )}
 

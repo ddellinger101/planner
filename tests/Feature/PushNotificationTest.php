@@ -218,6 +218,20 @@ describe('task reminders', function () {
 });
 
 describe('routine reminders', function () {
+    beforeEach(fn () => $this->user->update(['routines_enabled' => true]));
+
+    it('is about every habit, and no tasks, without routines', function () {
+        $this->user->update(['routines_enabled' => false]);
+        Habit::create(['user_id' => $this->user->id, 'title' => 'Floss', 'routine' => 'evening', 'active_from' => '2026-01-01']);
+        Habit::create(['user_id' => $this->user->id, 'title' => 'Walk', 'active_from' => '2026-01-01']);
+        dayTask($this->user, ['routine' => 'morning', 'due_time' => null]);
+
+        remindAt('2027-01-04 07:00');
+
+        expect($this->push->sent)->toHaveCount(1)
+            ->and($this->push->sent[0]['payload'] ?? $this->push->sent[0])->toMatchArray(['title' => 'Habits', 'body' => '2 habits to do.']);
+    });
+
     it('nudges for the morning routine when something in it is still to do', function () {
         dayTask($this->user, ['title' => 'Make the bed', 'routine' => 'morning', 'due_time' => null]);
         Habit::create(['household_id' => $this->user->household_id, 'user_id' => $this->user->id, 'title' => 'Stretch', 'routine' => 'morning', 'active_from' => '2027-01-01']);

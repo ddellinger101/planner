@@ -1,6 +1,7 @@
-import { habitColor } from '@/lib/habitIcons';
+import { useRoutines } from '@/lib/useRoutines';
+import { habitStyle } from '@/lib/habitIcons';
 import { Link } from 'react-router';
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { useReportSettings, useRoutineReport, useSaveReportSettings } from '@/api/reports';
 import EmptyState from '@/components/EmptyState';
 import { HabitMedallion } from '@/components/Medallion';
@@ -25,7 +26,6 @@ import { BarList, HeatCalendar, PointTable, TrendChart } from './charts';
 import { Filter, RangePicker, Segmented, Stat } from './controls';
 
 const VIEWS = [
-    { key: 'bars', label: 'Bars' },
     { key: 'line', label: 'Line' },
     { key: 'calendar', label: 'Calendar' },
     { key: 'weekdays', label: 'Weekdays' },
@@ -45,6 +45,7 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 /** How the routines are going: full days, completion, and each habit on its own. */
 export default function RoutineReports() {
     const today = useToday();
+    const { enabled } = useRoutines();
     const [range, setRange] = useRemembered(
         'reports.routines.range',
         RANGES.map(({ key }) => key),
@@ -53,7 +54,7 @@ export default function RoutineReports() {
     const [view, setView] = useRemembered(
         'reports.routines.view',
         VIEWS.map(({ key }) => key),
-        'bars',
+        'line',
     );
     const [grain, setGrain] = useState<Grain>('week');
     const [measure, setMeasure] = useState<'full' | 'percent'>('full');
@@ -80,9 +81,10 @@ export default function RoutineReports() {
 
     if (report.data.habits.length === 0) {
         return (
-            <EmptyState icon={Sunrise} title="No routines to report on yet">
-                Add habits under <Link to="/routines">Routines &amp; Habits</Link>, check them off,
-                and this fills in.
+            <EmptyState icon={Sunrise} title="No habits to report on yet">
+                Add habits under{' '}
+                <Link to="/routines">{enabled ? 'Routines & Habits' : 'Habits'}</Link>, check them
+                off, and this fills in.
             </EmptyState>
         );
     }
@@ -95,7 +97,11 @@ export default function RoutineReports() {
             ? report.data.habits.find((candidate) => candidate.id === chosen)
             : undefined;
     // A habit that isn't in the new range falls back to everything.
-    const scope: RoutineScope = typeof chosen === 'number' && !habit ? 'all' : chosen;
+    // So does a routine, once routines are turned off.
+    const scope: RoutineScope =
+        (typeof chosen === 'number' && !habit) || (typeof chosen === 'string' && !enabled)
+            ? 'all'
+            : chosen;
     const days = routineDays(report.data, since, today, scope);
     const fullDays = days.filter(isFull).length;
     const weeks = weeksOnTarget(
@@ -138,12 +144,13 @@ export default function RoutineReports() {
                         setScope(/^\d+$/.test(value) ? Number(value) : (value as RoutineScope))
                     }
                 >
-                    <option value="all">All routines</option>
-                    {ROUTINES.map(({ key, label }) => (
-                        <option key={key} value={key}>
-                            {label}
-                        </option>
-                    ))}
+                    <option value="all">{enabled ? 'All routines' : 'All habits'}</option>
+                    {enabled &&
+                        ROUTINES.map(({ key, label }) => (
+                            <option key={key} value={key}>
+                                {label}
+                            </option>
+                        ))}
                     <optgroup label="One habit">
                         {report.data.habits.map(({ id, title }) => (
                             <option key={id} value={id}>
@@ -195,15 +202,7 @@ export default function RoutineReports() {
                         const value = habits[index].value;
 
                         return (
-                            <li
-                                key={one.id}
-                                className="cat"
-                                style={
-                                    {
-                                        '--cat': habitColor(one),
-                                    } as CSSProperties
-                                }
-                            >
+                            <li key={one.id} className="cat is-habit" style={habitStyle(one)}>
                                 <button
                                     type="button"
                                     aria-pressed={scope === one.id}
@@ -225,10 +224,13 @@ export default function RoutineReports() {
                 </ul>
             </section>
 
-            <section className="planner-card p-3 mt-3" aria-label="Routines graph">
+            <section
+                className="planner-card p-3 mt-3"
+                aria-label={enabled ? 'Routines graph' : 'Habits graph'}
+            >
                 <div className="report-controls">
                     <Segmented label="View" options={VIEWS} value={view} onChange={setView} />
-                    {['bars', 'line', 'table'].includes(view) && (
+                    {['line', 'table'].includes(view) && (
                         <>
                             <Segmented
                                 label="Measure"
@@ -253,10 +255,9 @@ export default function RoutineReports() {
                     )}
                 </div>
 
-                {(view === 'bars' || view === 'line') && (
+                {view === 'line' && (
                     <TrendChart
                         points={points}
-                        kind={view === 'bars' ? 'bar' : 'line'}
                         name={name}
                         format={format}
                         whole={measure === 'full'}
@@ -302,13 +303,17 @@ export default function RoutineReports() {
                 )}
                 {view === 'compare' && (
                     <>
-                        <h3 className="field-label">Routines</h3>
-                        <BarList
-                            name="Completion by routine"
-                            rows={compare}
-                            format={percent}
-                            max={100}
-                        />
+                        {enabled && (
+                            <>
+                                <h3 className="field-label">Routines</h3>
+                                <BarList
+                                    name="Completion by routine"
+                                    rows={compare}
+                                    format={percent}
+                                    max={100}
+                                />
+                            </>
+                        )}
                         <h3 className="field-label mt-3">
                             Habits, against how often each is meant
                         </h3>
@@ -329,7 +334,7 @@ export default function RoutineReports() {
                 </h2>
                 <div className="report-settings">
                     <label>
-                        Finish every routine
+                        {enabled ? 'Finish every routine' : 'Finish every habit'}
                         <select
                             className="field-input"
                             aria-label="Full days a week"
@@ -346,8 +351,8 @@ export default function RoutineReports() {
                     </label>
                 </div>
                 <p className="text-soft small mb-0">
-                    A full day is one where every circle in your routines was checked off. Going
-                    past a habit’s own weekly target shows as more than 100%.
+                    A full day is one where every habit’s circle was checked off. Going past a
+                    habit’s own weekly target shows as more than 100%.
                 </p>
                 {save.isError && (
                     <p className="small mb-0" role="alert" style={{ color: 'var(--danger)' }}>

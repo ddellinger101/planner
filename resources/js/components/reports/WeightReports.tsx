@@ -132,7 +132,6 @@ export default function WeightReports() {
                         {view === 'average' && (
                             <TrendChart
                                 points={averages}
-                                kind="line"
                                 name="Average weight"
                                 format={pounds}
                                 zero={false}
@@ -141,7 +140,6 @@ export default function WeightReports() {
                         {view === 'change' && (
                             <TrendChart
                                 points={changes(averages)}
-                                kind="bar"
                                 name="Change in average weight"
                                 format={(value) => `${signed(value)} lb`}
                             />

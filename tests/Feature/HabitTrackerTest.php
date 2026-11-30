@@ -166,3 +166,16 @@ it('gives a habit a color of its own, and takes it away again', function () {
         ->assertOk()
         ->assertJsonPath('color', null);
 });
+
+it('starts with routines off, and one list that keeps the order it was shown in', function () {
+    $this->getJson('/api/me')->assertJsonPath('user.routines_enabled', false);
+    $this->patchJson('/api/me', ['routines_enabled' => true])->assertJsonPath('user.routines_enabled', true);
+
+    foreach (['anytime', 'evening', 'morning', 'morning'] as $sort => $routine) {
+        habit(['title' => "{$routine} {$sort}", 'routine' => $routine, 'sort' => $sort]);
+    }
+
+    (require database_path('migrations/2026_12_02_000001_add_routines_enabled_to_users.php'))->renumber();
+
+    $this->getJson('/api/habits')->assertJsonPath('*.title', ['morning 2', 'morning 3', 'evening 1', 'anytime 0']);
+});

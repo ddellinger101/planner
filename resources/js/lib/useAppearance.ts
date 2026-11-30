@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateProfile, type Session } from '@/api/session';
 
-type Appearance = Partial<Pick<Session['user'], 'theme' | 'palette' | 'background'>>;
+type Appearance = Partial<
+    Pick<Session['user'], 'theme' | 'palette' | 'background' | 'routines_enabled'>
+>;
 
 /** Change how the planner looks: on screen at once, put back if it doesn't save. */
 export function useAppearance() {

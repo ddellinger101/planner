@@ -19,6 +19,8 @@ export type Session = {
         /** The picture behind My Theme. */
         background: BackgroundId;
         background_photo: string | null;
+        /** Whether habits and tasks are sorted into routines; see `useRoutines`. */
+        routines_enabled: boolean;
         /** The hours the Day view's timeline covers; 24 means midnight. */
         day_start_hour: number;
         day_end_hour: number;
@@ -57,6 +59,7 @@ export const updateProfile = (
             | 'theme'
             | 'palette'
             | 'background'
+            | 'routines_enabled'
             | 'day_start_hour'
             | 'day_end_hour'
         >

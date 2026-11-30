@@ -1,15 +1,9 @@
-import { Check, Trash2, X } from 'lucide-react';
-import {
-    createElement,
-    useEffect,
-    useRef,
-    useState,
-    type CSSProperties,
-    type FormEvent,
-} from 'react';
+import { useRoutines } from '@/lib/useRoutines';
+import { Check, Pipette, Trash2, X } from 'lucide-react';
+import { createElement, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Habit } from '@/api/day';
 import { HABIT_COLORS, useDeleteHabit, useSaveHabit } from '@/api/habits';
-import { HABIT_ICONS, suggestedIcon, habitColor } from '@/lib/habitIcons';
+import { HABIT_ICONS, suggestedIcon, habitColor, habitStyle } from '@/lib/habitIcons';
 
 export type HabitTarget =
     | {
@@ -37,6 +31,7 @@ export default function HabitSheet({
     onSaved?: () => void;
     onClose: () => void;
 }) {
+    const { enabled: routines } = useRoutines();
     const save = useSaveHabit();
     const remove = useDeleteHabit();
     const titleInput = useRef<HTMLInputElement>(null);
@@ -47,15 +42,16 @@ export default function HabitSheet({
     const [routine, setRoutine] = useState(
         habit?.routine ?? (target.kind === 'create' ? target.routine : 'anytime'),
     );
-    // No color of its own means the habit wears one that goes with its icon.
-    const [color, setColor] = useState(habit?.color ?? null);
+    // A habit keeps its color whatever it is renamed to. A new one's goes with its
+    // icon until one is picked.
+    const [picked, setColor] = useState(habit ? habitColor(habit) : null);
     // No icon of its own means one is picked to suit its name.
     const [icon, setIcon] = useState(habit?.icon ?? null);
     const [target_, setTarget] = useState(habit?.target_per_week ?? start?.target ?? 7);
     const [confirming, setConfirming] = useState(false);
 
-    // Without a color of its own, it wears one that goes with its icon.
-    const autoColor = habitColor({ title, routine, icon });
+    const color = picked ?? habitColor({ title, routine, icon });
+    const isCustom = !HABIT_COLORS.some(({ value }) => value === color);
     const busy = save.isPending || remove.isPending;
 
     useEffect(() => {
@@ -136,23 +132,31 @@ export default function HabitSheet({
                     onChange={(event) => setTitle(event.target.value)}
                 />
 
-                <span className="field-label" id="habit-routine">
-                    When
-                </span>
-                <div className="segmented mb-3" role="radiogroup" aria-labelledby="habit-routine">
-                    {ROUTINES.map(({ value, label }) => (
-                        <button
-                            key={value}
-                            type="button"
-                            role="radio"
-                            aria-checked={routine === value}
-                            aria-pressed={routine === value}
-                            onClick={() => setRoutine(value)}
+                {routines && (
+                    <>
+                        <span className="field-label" id="habit-routine">
+                            When
+                        </span>
+                        <div
+                            className="segmented mb-3"
+                            role="radiogroup"
+                            aria-labelledby="habit-routine"
                         >
-                            {label}
-                        </button>
-                    ))}
-                </div>
+                            {ROUTINES.map(({ value, label }) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={routine === value}
+                                    aria-pressed={routine === value}
+                                    onClick={() => setRoutine(value)}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    </>
+                )}
 
                 <span className="field-label" id="habit-color">
                     Color
@@ -162,18 +166,6 @@ export default function HabitSheet({
                     role="radiogroup"
                     aria-labelledby="habit-color"
                 >
-                    <button
-                        type="button"
-                        role="radio"
-                        className="color-swatch is-category"
-                        style={{ background: autoColor }}
-                        aria-checked={color === null}
-                        aria-label="Automatic, to go with its icon"
-                        onClick={() => setColor(null)}
-                    >
-                        {color === null && <Check aria-hidden="true" size={16} />}
-                        Auto
-                    </button>
                     {HABIT_COLORS.map(({ value, name }) => (
                         <button
                             key={value}
@@ -188,14 +180,32 @@ export default function HabitSheet({
                             {color === value && <Check aria-hidden="true" size={16} />}
                         </button>
                     ))}
+                    <label
+                        className="color-swatch is-custom"
+                        style={isCustom ? habitStyle({ title, routine, icon, color }) : undefined}
+                        title="Any color"
+                    >
+                        {isCustom ? (
+                            <Check aria-hidden="true" size={16} />
+                        ) : (
+                            <Pipette aria-hidden="true" size={16} />
+                        )}
+                        <input
+                            type="color"
+                            className="visually-hidden"
+                            aria-label="Any color"
+                            value={color}
+                            onChange={(event) => setColor(event.target.value)}
+                        />
+                    </label>
                 </div>
 
                 <span className="field-label" id="habit-icon">
                     Icon
                 </span>
                 <div
-                    className="cat icon-choices mb-3"
-                    style={{ '--cat': color ?? autoColor } as CSSProperties}
+                    className="cat is-habit icon-choices mb-3"
+                    style={habitStyle({ title, routine, icon, color })}
                     role="radiogroup"
                     aria-labelledby="habit-icon"
                 >
