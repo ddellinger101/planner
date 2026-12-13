@@ -33,7 +33,6 @@ class TaskSync
     /** Google list names that don't match a category's name exactly. */
     private const LIST_ALIASES = [
         'finance' => 'finances',
-        'get it done' => 'other',
         // What Personal was called at first.
         'health' => 'health',
     ];

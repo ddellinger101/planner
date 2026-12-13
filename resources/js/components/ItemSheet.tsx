@@ -17,6 +17,7 @@ import { fetchCategories } from '@/api/session';
 import type { EventDraft } from '@/context/EventEditorContext';
 import { usePersonFilter } from '@/context/PersonFilterContext';
 import { useSession } from '@/context/SessionContext';
+import { fallbackCategory, isShared } from '@/lib/categories';
 import { parsePeriod, periodFromDate, todayPeriod, type Period } from '@/lib/period';
 import { periodName } from '@/lib/periodLabels';
 import CategoryIcon from './CategoryIcon';
@@ -87,14 +88,15 @@ export default function ItemSheet({ target, onClose, onMakeEvent }: Props) {
 
     const period = date ? periodFromDate('day', date) : basePeriod;
     const isDay = period.scope === 'day';
-    const selectedCategory = categoryId ?? categories.data?.at(-1)?.id ?? null;
-    // Day tasks default to whoever adds them, goals to both people.
+    const selectedCategory = categoryId ?? fallbackCategory(categories.data ?? [])?.id ?? null;
     // A new day task, or anything in Personal, belongs to whoever's planner is on screen,
-    // or else to its maker. Other goals start out belonging to both.
+    // or else to its maker. Other goals, and everything for the wedding, start out
+    // belonging to both.
     const isHealth =
         categories.data?.find((category) => category.id === categoryId)?.slug === 'health';
+    const personal = isHealth || (isDay && !isShared(categories.data, selectedCategory));
     const selectedAssignee =
-        assignee === undefined ? (isDay || isHealth ? (person ?? user.id) : null) : assignee;
+        assignee === undefined ? (personal ? (person ?? user.id) : null) : assignee;
     const busy = createItem.isPending || updateItem.isPending || deleteItem.isPending;
     const canSave = title.trim() !== '' && selectedCategory !== null && !busy;
     const noun = (item?.scope ?? basePeriod.scope) === 'day' ? 'task' : 'goal';

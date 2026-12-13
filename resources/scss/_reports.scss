@@ -239,3 +239,461 @@
         height: 0.8rem;
     }
 }
+
+// Four tabs don't fit every phone: let them scroll sideways rather than wrap.
+.report-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    a {
+        flex: none;
+        white-space: nowrap;
+
+        @include media-breakpoint-down(sm) {
+            padding-inline: 0.55rem;
+        }
+    }
+}
+
+// The Wedding report. Everything takes the Wedding category's color (--cat),
+// so palettes recolor it like any other category; lateness is --danger, always
+// with words or an icon beside it.
+
+.wedding-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+    align-items: center;
+    padding: 1.25rem;
+    background:
+        radial-gradient(circle at 0% 0%, var(--cat-highlight), transparent 55%), var(--card);
+
+    @include media-breakpoint-up(lg) {
+        grid-template-columns: auto minmax(0, 1fr) minmax(16rem, 22rem);
+    }
+}
+
+.wedding-ring {
+    position: relative;
+    width: 8.5rem;
+    aspect-ratio: 1;
+
+    @include media-breakpoint-down(sm) {
+        width: 6.5rem;
+    }
+
+    svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.wedding-ring-track,
+.wedding-ring-fill {
+    fill: none;
+    stroke-width: 12;
+}
+
+.wedding-ring-track {
+    stroke: var(--line-soft);
+}
+
+.wedding-ring-fill {
+    stroke: var(--cat);
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.6s ease;
+}
+
+.wedding-ring-value {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    line-height: 1;
+    text-align: center;
+
+    strong {
+        font-size: 1.9rem;
+        font-weight: 800;
+
+        @include media-breakpoint-down(sm) {
+            font-size: 1.45rem;
+        }
+    }
+
+    span {
+        margin-top: 0.2rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+    }
+}
+
+.wedding-hero-text {
+    min-width: 0;
+
+    p {
+        margin: 0;
+    }
+}
+
+.wedding-eyebrow {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--cat-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.wedding-countdown {
+    margin: 0.1rem 0 0;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.05;
+}
+
+.wedding-date {
+    font-weight: 600;
+    color: var(--ink-soft);
+}
+
+.wedding-cheer {
+    margin-top: 0.5rem !important;
+}
+
+.wedding-pace {
+    grid-column: 1 / -1;
+
+    @include media-breakpoint-up(lg) {
+        grid-column: auto;
+    }
+}
+
+.wedding-pace-head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+}
+
+.wedding-status {
+    display: inline-flex;
+    gap: 0.3rem;
+    align-items: center;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 800;
+    border-radius: 1rem;
+    color: var(--cat-strong);
+    background: var(--cat-highlight);
+
+    &.is-behind {
+        color: var(--danger);
+        background: color-mix(in srgb, var(--danger) 14%, transparent);
+    }
+}
+
+.wedding-pace-track {
+    position: relative;
+    display: block;
+    height: 0.9rem;
+    background: var(--line-soft);
+    border-radius: 4px;
+}
+
+.wedding-pace-fill {
+    display: block;
+    height: 100%;
+    background: var(--cat);
+    border-radius: 4px;
+    transition: width 0.6s ease;
+}
+
+// Where the checklist should have reached by today.
+.wedding-pace-mark {
+    position: absolute;
+    top: -0.25rem;
+    bottom: -0.25rem;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--ink);
+    border: 1px solid var(--card);
+    border-radius: 2px;
+}
+
+.wedding-pace-scale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    justify-content: space-between;
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+}
+
+.wedding-pace-due {
+    display: inline-flex;
+    gap: 0.3rem;
+    align-items: center;
+}
+
+.wedding-pace-key {
+    display: inline-block;
+    width: 3px;
+    height: 0.85rem;
+    background: var(--ink);
+    border-radius: 2px;
+}
+
+// Month by month: one block per task, stacked from the bottom like a jar filling up.
+.wedding-months {
+    display: grid;
+    // One equal column per month (set inline), so a phone shows all of them.
+    gap: 0.15rem;
+
+    @include media-breakpoint-up(md) {
+        gap: 0.35rem;
+    }
+    align-items: end;
+    padding: 0.25rem 0 0;
+    margin: 0;
+    overflow-x: auto;
+    list-style: none;
+}
+
+.wedding-month {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 0.3rem;
+    justify-items: center;
+    padding: 0.35rem 0.15rem;
+    border-radius: 0.6rem;
+
+    // Light enough that the open blocks on it still show, in dark mode too.
+    &.is-current {
+        background: color-mix(in srgb, var(--cat) 13%, transparent);
+        box-shadow: inset 0 0 0 1.5px var(--cat-highlight);
+    }
+}
+
+.wedding-month-count {
+    display: inline-flex;
+    gap: 0.15rem;
+    align-items: center;
+    font-size: 0.75rem;
+    white-space: nowrap;
+
+    // On a phone the dashed block already says "late"; the numbers need the room.
+    @include media-breakpoint-down(sm) {
+        font-size: 0.68rem;
+
+        svg {
+            display: none;
+        }
+    }
+    font-weight: 700;
+    color: var(--ink-soft);
+
+    svg {
+        color: var(--danger);
+    }
+
+    .is-complete > & {
+        color: var(--cat-strong);
+    }
+}
+
+.wedding-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    width: 100%;
+    max-width: 2.4rem;
+    min-height: 6.4rem;
+    justify-content: flex-start;
+}
+
+.wedding-block {
+    display: block;
+    height: 0.95rem;
+    border: 1.5px solid var(--cat);
+    border-radius: 4px;
+
+    &.is-done {
+        background: var(--cat);
+    }
+
+    &.is-late {
+        border-color: var(--danger);
+        border-style: dashed;
+        background: color-mix(in srgb, var(--danger) 12%, transparent);
+    }
+}
+
+.wedding-month-name {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    white-space: nowrap;
+
+    @include media-breakpoint-down(sm) {
+        font-size: 0.72rem;
+    }
+
+    gap: 0.15rem;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+
+    .is-current > & {
+        color: var(--cat-strong);
+    }
+
+    svg {
+        color: var(--cat-strong);
+    }
+}
+
+.wedding-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    padding: 0;
+    margin: 0.75rem 0 0;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    list-style: none;
+
+    li {
+        display: inline-flex;
+        gap: 0.35rem;
+        align-items: center;
+    }
+
+    .wedding-block {
+        width: 0.95rem;
+    }
+}
+
+.wedding-list {
+    position: relative;
+
+    h2 {
+        display: flex;
+        gap: 0.4rem;
+        align-items: center;
+    }
+
+    &.is-late h2 svg {
+        color: var(--danger);
+    }
+}
+
+.wedding-milestones {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+
+    li {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+        gap: 0.75rem;
+        align-items: start;
+        padding: 0 0 1rem;
+
+        // The thread that joins one milestone to the next.
+        &:not(:last-child)::before {
+            position: absolute;
+            top: 1.3rem;
+            bottom: 0.1rem;
+            left: calc(0.7rem - 1px);
+            width: 2px;
+            content: '';
+            background: var(--line-soft);
+        }
+
+        &.is-year {
+            padding-bottom: 1.25rem;
+        }
+    }
+}
+
+.wedding-milestone-dot {
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    margin-top: 0.05rem;
+    color: var(--on-cat);
+    background: var(--card);
+    border: 2px solid var(--cat);
+    border-radius: 50%;
+
+    .is-complete > & {
+        background: var(--cat);
+    }
+
+    .is-year > & {
+        border-width: 3px;
+    }
+}
+
+.wedding-milestone-body {
+    display: grid;
+    gap: 0.2rem;
+
+    .bar-list-track {
+        display: block;
+        grid-row: auto;
+        grid-column: auto;
+        margin-top: 0.2rem;
+        border-radius: 4px;
+
+        > span {
+            display: block;
+            height: 100%;
+            background: var(--cat);
+            border-radius: 4px;
+        }
+    }
+}
+
+.wedding-milestone-period {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--cat-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.wedding-milestone-title {
+    font-weight: 600;
+
+    .is-year > .wedding-milestone-body > & {
+        font-family: var(--font-display);
+        font-size: 1.2rem;
+    }
+}
+
+.wedding-milestone-value {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wedding-ring-fill,
+    .wedding-pace-fill {
+        transition: none;
+    }
+}

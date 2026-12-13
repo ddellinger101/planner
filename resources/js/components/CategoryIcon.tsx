@@ -1,4 +1,5 @@
 import {
+    Gem,
     HeartPulse,
     House,
     ListTodo,
@@ -18,6 +19,7 @@ const LUCIDE: Record<string, LucideIcon> = {
     house: House,
     users: Users,
     'list-todo': ListTodo,
+    gem: Gem,
 };
 
 type Props = {

@@ -23,7 +23,7 @@ Every page is organized into the same categories:
 | Home       | Many tasks belong to morning/evening routines.                         |
 | Family     |                                                                        |
 | Only 4 You | Dustin's music project. Has its own custom icon.                       |
-| Other      | Tasks that don't fit a category.                                       |
+| Wedding    | Slug `wedding`; took Other's place. Everything in it is for both people. |
 
 What each view carries over from the book:
 
@@ -190,7 +190,14 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
 - The weight chart is hand-drawn SVG (`WeightChart.tsx`), sized to its container. Its line
   color is the `--chart-line` token, which was checked with the dataviz palette validator on
   both themes; re-run it if the color changes. Goals are drawn as neutral levels, not series.
-- Reports (`/reports`, tabs Routines, Workouts and Weight) are personal. The server returns the raw
+- The wedding checklist (2026-12 to 2027-09) was imported by a migration as month goals with due
+  dates, under quarter goals, under year goals. The wedding day is the last Wedding important date.
+  New Wedding items, day tasks too, default to both people (`lib/categories.ts`, `ItemController`).
+  Where nothing picks a category (Brain Dump, a week's day column) the fallback is Home, never Wedding.
+- A goal can have a `due_date` (shown as "by Feb 28"). `/api/items?from&to` lists day tasks only,
+  so a dated goal stays on its period's page and never shows up as a day task.
+- Reports (`/reports`, tabs Routines, Workouts, Weight and Wedding) are personal, except Wedding,
+  which is shared (`lib/wedding.ts` does its arithmetic). The server returns the raw
   record (`ReportController`) and `resources/js/lib/reports.ts` does the arithmetic. A **full day**
   has every habit's circle checked, including habits with a weekly target; routine tasks don't
   count. One habit's completion can pass 100%; in a group, extra on one never offsets another.

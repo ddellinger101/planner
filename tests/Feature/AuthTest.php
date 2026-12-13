@@ -160,5 +160,5 @@ it('lists the six planner categories in order', function () {
 
     $this->getJson('/api/categories')
         ->assertOk()
-        ->assertJsonPath('*.slug', ['health', 'finances', 'home', 'family', 'only-4-you', 'other']);
+        ->assertJsonPath('*.slug', ['health', 'finances', 'home', 'family', 'only-4-you', 'wedding']);
 });

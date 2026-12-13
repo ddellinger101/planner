@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type { Habit } from './day';
+import type { Item } from './items';
 import type { Measure, WorkoutType } from './workouts';
 
 export type ReportHabit = Pick<
@@ -82,5 +83,25 @@ export function useSaveReportSettings() {
             );
         },
         onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    });
+}
+
+export type WeddingReport = {
+    /** The Wedding category, or null if there isn't one. */
+    category_id: number | null;
+    /** The wedding day: the last important date in Wedding. */
+    date: string | null;
+    title: string | null;
+    /** Every Wedding item the household has, at every level, dropped ones left out. */
+    items: Item[];
+};
+
+export const WEDDING_REPORT_KEY = ['wedding-report'];
+
+/** The wedding checklist. Shared, unlike the other reports: the wedding is both people's. */
+export function useWeddingReport() {
+    return useQuery({
+        queryKey: WEDDING_REPORT_KEY,
+        queryFn: () => api<WeddingReport>('/api/reports/wedding'),
     });
 }

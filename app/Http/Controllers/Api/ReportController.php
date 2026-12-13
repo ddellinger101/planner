@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ItemStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Habit;
+use App\Models\ImportantDate;
+use App\Models\Item;
 use App\Models\Workout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +74,44 @@ class ReportController extends Controller
                     ...$set->only(['weight', 'reps', 'measure']),
                 ]),
             ]));
+    }
+
+    /**
+     * The wedding checklist: every Wedding item the household has, at every
+     * level, and the wedding day (the last Wedding important date). Unlike the
+     * other reports this one is shared, as the wedding is.
+     */
+    public function wedding(Request $request): JsonResponse
+    {
+        $category = Category::where('slug', 'wedding')->first();
+
+        if ($category === null) {
+            return response()->json(['category_id' => null, 'date' => null, 'items' => []]);
+        }
+
+        $items = Item::where('category_id', $category->id)
+            ->where('status', '!=', ItemStatus::Dropped)
+            // Another person's routine tasks stay private, as everywhere else.
+            ->where(fn ($q) => $q
+                ->whereNull('routine')
+                ->orWhereNull('assignee_user_id')
+                ->orWhere('assignee_user_id', $request->user()->id))
+            ->orderBy('due_date')
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->get();
+
+        $day = ImportantDate::where('category_id', $category->id)
+            ->where('repeats_yearly', false)
+            ->orderByDesc('date')
+            ->first();
+
+        return response()->json([
+            'category_id' => $category->id,
+            'date' => $day?->date->toDateString(),
+            'title' => $day?->title,
+            'items' => $items,
+        ]);
     }
 
     public function settings(Request $request): JsonResponse
