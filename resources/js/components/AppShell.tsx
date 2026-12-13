@@ -9,6 +9,7 @@ import {
     Columns3,
     Dumbbell,
     Ellipsis,
+    Gem,
     Gift,
     Palette,
     Plus,
@@ -118,6 +119,7 @@ const MAIN_PAGES: Page[] = [
 const MORE_SCOPES = SCOPES.filter((scope) => !MAIN_SCOPES.includes(scope));
 const OTHER_PAGES: Page[] = [
     { path: '/brain-dump', label: 'Brain Dump', icon: Brain },
+    { path: '/wedding', label: 'Wedding', icon: Gem },
     { path: '/reports', label: 'Reports', icon: ChartColumn },
     { path: '/rewards', label: 'Rewards', icon: Gift },
     { path: '/settings', label: 'Settings', icon: Settings },

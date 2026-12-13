@@ -350,7 +350,16 @@ describe('the app shell', () => {
         await userEvent.click(rail.getByRole('button', { name: 'More…' }));
         expect(names()).toEqual([
             ...main,
-            ...['Month', 'Quarter', 'Year', 'Brain Dump', 'Reports', 'Rewards', 'Settings'],
+            ...[
+                'Month',
+                'Quarter',
+                'Year',
+                'Brain Dump',
+                'Wedding',
+                'Reports',
+                'Rewards',
+                'Settings',
+            ],
         ]);
     });
 
@@ -383,6 +392,7 @@ describe('the app shell', () => {
             ['Quarter', '/quarter'],
             ['Year', '/year'],
             ['Brain Dump', '/brain-dump'],
+            ['Wedding', '/wedding'],
             ['Reports', '/reports'],
             ['Rewards', '/rewards'],
             ['Settings', '/settings'],

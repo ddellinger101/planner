@@ -196,8 +196,9 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   Where nothing picks a category (Brain Dump, a week's day column) the fallback is Home, never Wedding.
 - A goal can have a `due_date` (shown as "by Feb 28"). `/api/items?from&to` lists day tasks only,
   so a dated goal stays on its period's page and never shows up as a day task.
-- Reports (`/reports`, tabs Routines, Workouts, Weight and Wedding) are personal, except Wedding,
-  which is shared (`lib/wedding.ts` does its arithmetic). The server returns the raw
+- The Wedding page (`/wedding`, in the nav after Brain Dump) is shared by both people;
+  `lib/wedding.ts` does its arithmetic. `/reports/wedding`, where it started, redirects there.
+- Reports (`/reports`, tabs Routines, Workouts and Weight) are personal. The server returns the raw
   record (`ReportController`) and `resources/js/lib/reports.ts` does the arithmetic. A **full day**
   has every habit's circle checked, including habits with a weekly target; routine tasks don't
   count. One habit's completion can pass 100%; in a group, extra on one never offsets another.
