@@ -42,7 +42,7 @@ describe('wedding report', () => {
             },
         });
 
-        renderApp('/reports/wedding');
+        renderApp('/wedding');
 
         expect(await screen.findByText(/days to go/)).toBeInTheDocument();
         expect(screen.getByRole('img', { name: '25% done: 1 of 4' })).toBeInTheDocument();
@@ -62,5 +62,18 @@ describe('wedding report', () => {
             }),
         );
         expect(await screen.findByText('On track')).toBeInTheDocument();
+    });
+
+    it('sends the old Reports address to the Wedding page', async () => {
+        mockApi({
+            ...signedIn(),
+            'GET /api/reports/wedding': {
+                body: { category_id: 3, date: null, title: null, items: [] },
+            },
+        });
+        renderApp('/reports/wedding');
+
+        expect(await screen.findByText('No wedding tasks yet')).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Weight' })).not.toBeInTheDocument();
     });
 });

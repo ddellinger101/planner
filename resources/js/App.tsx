@@ -13,6 +13,7 @@ import BrainDumpPage from './pages/BrainDumpPage';
 import PeriodPage from './pages/PeriodPage';
 import PlanPage from './pages/PlanPage';
 import ReportsPage from './pages/ReportsPage';
+import WeddingPage from './pages/WeddingPage';
 import RewardsPage from './pages/RewardsPage';
 import RoutinesPage from './pages/RoutinesPage';
 import SignIn, { WelcomeCard } from './pages/SignIn';
@@ -80,6 +81,11 @@ export default function App() {
                         <Route path="/reports/:tab?" element={<ReportsPage />} />
                         {/* Where Weight lived before it became a report. */}
                         <Route path="/weight" element={<Navigate to="/reports/weight" replace />} />
+                        <Route path="/wedding" element={<WeddingPage />} />
+                        <Route
+                            path="/reports/wedding"
+                            element={<Navigate to="/wedding" replace />}
+                        />
                         <Route path="/rewards" element={<RewardsPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
                         <Route path="/more" element={<MorePage />} />
