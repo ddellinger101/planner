@@ -23,6 +23,7 @@ import { useSession } from '@/context/SessionContext';
 import { childPeriods, parsePeriod, type Period } from '@/lib/period';
 import PlanLink from '@/components/plan/PlanLink';
 import { periodLabel, periodShortName } from '@/lib/periodLabels';
+import { fallbackCategory } from '@/lib/categories';
 import { useToday } from '@/lib/useCurrentPeriod';
 
 const useCategories = () =>
@@ -83,8 +84,8 @@ export function WeekPage({ period }: { period: Period }) {
 
     const change = (item: Item, changes: ItemChanges) =>
         updateItem.mutate({ id: item.id, changes });
-    // A task added from a day column has no category yet; "Other" until it's edited.
-    const other = categories.find((category) => category.slug === 'other') ?? categories.at(-1);
+    // A task added from a day column has no category yet; Home until it's edited.
+    const other = fallbackCategory(categories);
 
     return (
         <>

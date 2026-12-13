@@ -19,10 +19,10 @@ type Board = { items: BrainDumpItem[]; assigned_this_week: number };
 
 /** The board's boxes, in the order they are laid out. */
 export const BUCKETS: { bucket: BrainDumpBucket; name: string; categorySlug: string }[] = [
-    { bucket: 'must_do', name: 'Must Do', categorySlug: 'other' },
-    { bucket: 'could_do', name: 'Could Do', categorySlug: 'other' },
+    { bucket: 'must_do', name: 'Must Do', categorySlug: 'home' },
+    { bucket: 'could_do', name: 'Could Do', categorySlug: 'home' },
     { bucket: 'buy', name: 'Buy List', categorySlug: 'home' },
-    { bucket: 'contact', name: 'Contact List', categorySlug: 'other' },
+    { bucket: 'contact', name: 'Contact List', categorySlug: 'home' },
 ];
 
 export const BUCKET_NAMES = Object.fromEntries(

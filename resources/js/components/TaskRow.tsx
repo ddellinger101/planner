@@ -1,4 +1,4 @@
-import { Clock, Repeat, Star, Trash2 } from 'lucide-react';
+import { CalendarClock, Clock, Repeat, Star, Trash2 } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type DragEvent } from 'react';
 import type { Item, ItemChanges } from '@/api/items';
 import type { Member } from '@/api/session';
@@ -28,6 +28,31 @@ type Props = {
     className?: string;
     style?: CSSProperties;
 };
+
+/** Today in the browser's own zone, as YYYY-MM-DD. */
+function localToday(): string {
+    const now = new Date();
+
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map((part) => String(part).padStart(2, '0'))
+        .join('-');
+}
+
+/** When a goal is due, on goals that have a date of their own ("by Feb 28"). */
+function DueBadge({ date, late }: { date: string; late: boolean }) {
+    const [year, month, day] = date.split('-').map(Number);
+    const label = new Date(year, month - 1, day).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+    });
+
+    return (
+        <span className={`task-badge task-due${late ? ' is-late' : ''}`}>
+            <CalendarClock aria-hidden="true" size={12} />
+            {late ? `was due ${label}` : `by ${label}`}
+        </span>
+    );
+}
 
 /** Briefly true after `trigger()`, to play a one-off animation. */
 function useFlash(duration: number): [boolean, () => void] {
@@ -145,6 +170,9 @@ export default function TaskRow({
                         <Clock aria-hidden="true" size={12} />
                         {formatTime(item.due_time)}
                     </span>
+                )}
+                {!compact && item.scope !== 'day' && item.due_date && (
+                    <DueBadge date={item.due_date} late={!done && item.due_date < localToday()} />
                 )}
                 {!compact && item.recurrence_rule && (
                     <span className="task-badge" title="Repeats">

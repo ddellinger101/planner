@@ -58,6 +58,7 @@ import {
 } from '@/lib/periodLabels';
 import { habitFor } from '@/lib/goalChecks';
 import { isSameGoal, lookAlikeGroups, looksLikeSameGoal } from '@/lib/sameGoal';
+import { fallbackCategory } from '@/lib/categories';
 import { useToday } from '@/lib/useCurrentPeriod';
 
 const BIG = 3;
@@ -556,7 +557,7 @@ function PlaceOnDays({ period: week }: StepProps) {
     const updateItem = useUpdateItem();
     const open = (goals.data ?? []).filter((goal) => goal.status === 'open');
     const days = childPeriods(week);
-    const other = categories.find((category) => category.slug === 'other') ?? categories.at(-1);
+    const other = fallbackCategory(categories);
 
     /** Put a goal on a day as a task that remembers which goal it serves. */
     const schedule = (goal: Item, date: string) =>

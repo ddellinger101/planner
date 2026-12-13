@@ -172,6 +172,12 @@
     border-radius: 1rem;
 }
 
+// A goal that slipped past its date says so in words as well as in red.
+.task-due.is-late {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
 .person-dot {
     display: inline-grid;
     flex: none;

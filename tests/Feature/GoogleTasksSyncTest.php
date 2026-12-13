@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->app->instance(GoogleTasksService::class, $this->google);
     $this->app->instance(GoogleContactsService::class, new FakeGoogleContacts);
 
-    foreach (['Home', 'Finance', 'Health', 'Family', 'Only 4 You', 'Get It Done', 'My Tasks'] as $title) {
+    foreach (['Home', 'Finance', 'Health', 'Family', 'Only 4 You', 'Wedding', 'My Tasks'] as $title) {
         $this->google->addList($title);
     }
 
@@ -67,36 +67,36 @@ function poll(int $minutes = 5): void
 }
 
 describe('lists', function () {
-    it('matches Google lists to categories by name, including the two that differ', function () {
+    it('matches Google lists to categories by name, including the one that differs', function () {
         $mapped = $this->account->taskLists()->get()->mapWithKeys(
             fn ($list) => [$list->title => Category::find($list->category_id)?->slug],
         );
 
         expect($mapped->all())->toBe([
             'Home' => 'home', 'Finance' => 'finances', 'Health' => 'health', 'Family' => 'family',
-            'Only 4 You' => 'only-4-you', 'Get It Done' => 'other', 'My Tasks' => null,
+            'Only 4 You' => 'only-4-you', 'Wedding' => 'wedding', 'My Tasks' => null,
         ]);
     });
 
     it('keeps a mapping made by hand and drops lists deleted in Google', function () {
         $mine = $this->account->taskLists()->where('title', 'My Tasks')->first();
-        $this->patchJson("/api/google/lists/{$mine->id}", ['category_id' => category('other')])->assertOk();
+        $this->patchJson("/api/google/lists/{$mine->id}", ['category_id' => category('wedding')])->assertOk();
         unset($this->google->lists[$this->google->listId('Family')]);
 
         $this->sync->refreshLists($this->account);
 
-        expect($mine->refresh()->category_id)->toBe(category('other'))
-            // The category has one list: Get It Done gave it up.
-            ->and($this->account->taskLists()->where('title', 'Get It Done')->value('category_id'))->toBeNull()
+        expect($mine->refresh()->category_id)->toBe(category('wedding'))
+            // The category has one list: Wedding gave it up.
+            ->and($this->account->taskLists()->where('title', 'Wedding')->value('category_id'))->toBeNull()
             ->and($this->account->taskLists()->where('title', 'Family')->exists())->toBeFalse();
     });
 
     it('creates a list for each category that has none', function () {
-        $this->account->taskLists()->whereIn('title', ['Family', 'Get It Done'])->update(['category_id' => null]);
+        $this->account->taskLists()->whereIn('title', ['Family', 'Wedding'])->update(['category_id' => null]);
 
         $this->postJson('/api/google/lists/create-missing')->assertOk();
 
-        expect(collect($this->google->lists)->pluck('title')->all())->toContain('Other')
+        expect(collect($this->google->lists)->pluck('title')->all())->toContain('Wedding')
             ->and($this->account->taskLists()->whereNotNull('category_id')->count())->toBe(6);
     });
 });
@@ -218,7 +218,7 @@ describe('Google to planner', function () {
     });
 
     it('puts a task with no date on the Brain Dump, then on its day once Google gives it one', function () {
-        $list = $this->google->listId('Get It Done');
+        $list = $this->google->listId('Wedding');
         $remote = $this->google->remoteAdd($list, ['title' => 'Find the spare keys']);
 
         poll();

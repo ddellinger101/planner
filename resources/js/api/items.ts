@@ -10,6 +10,7 @@ import type { Period, Scope } from '@/lib/period';
 import { api } from './client';
 import type { Category } from './session';
 import { usePersonFilter } from '@/context/PersonFilterContext';
+import { isShared } from '@/lib/categories';
 
 export type ItemStatus = 'open' | 'done' | 'dropped';
 export type Routine = 'morning' | 'evening';
@@ -174,6 +175,7 @@ function refreshItems(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ['item-summary'] });
     // Finishing a task can earn a reward.
     queryClient.invalidateQueries({ queryKey: ['rewards'] });
+    queryClient.invalidateQueries({ queryKey: ['wedding-report'] });
 
     return queryClient.invalidateQueries({ queryKey: ['items'] });
 }
@@ -241,7 +243,12 @@ export function useCreateItem() {
                 body:
                     person !== null &&
                     item.assignee_user_id === undefined &&
-                    (item.scope === 'day' || item.category_id === healthCategoryId(queryClient))
+                    ((item.scope === 'day' &&
+                        !isShared(
+                            queryClient.getQueryData<Category[]>(['categories']),
+                            item.category_id,
+                        )) ||
+                        item.category_id === healthCategoryId(queryClient))
                         ? { ...item, assignee_user_id: person }
                         : item,
             }),

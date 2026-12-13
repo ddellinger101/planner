@@ -97,6 +97,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/reports/routines', [ReportController::class, 'routines']);
     Route::get('/reports/workouts', [ReportController::class, 'workouts']);
+    Route::get('/reports/wedding', [ReportController::class, 'wedding']);
     Route::get('/reports/settings', [ReportController::class, 'settings']);
     Route::patch('/reports/settings', [ReportController::class, 'updateSettings']);
 });

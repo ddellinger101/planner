@@ -172,9 +172,9 @@ describe('brain dump', function () {
             ]);
     })->with([
         ['buy', 'home'],
-        ['must_do', 'other'],
-        ['contact', 'other'],
-        ['could_do', 'other'],
+        ['must_do', 'home'],
+        ['contact', 'home'],
+        ['could_do', 'home'],
     ]);
 
     it('takes assigned items off the board and counts them for the week', function () {

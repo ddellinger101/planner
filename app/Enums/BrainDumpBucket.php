@@ -14,7 +14,7 @@ enum BrainDumpBucket: string
     {
         return match ($this) {
             self::Buy => 'home',
-            default => 'other',
+            default => 'home',
         };
     }
 }

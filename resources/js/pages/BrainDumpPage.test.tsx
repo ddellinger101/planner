@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BrainDumpItem } from '@/api/brainDump';
 import { nextPeriod, todayPeriod } from '@/lib/period';
-import { makeItem, mockApi, renderApp, signedIn } from '@/test/helpers';
+import { categories, makeItem, mockApi, renderApp, signedIn } from '@/test/helpers';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -31,6 +31,12 @@ function boardApi(initial: BrainDumpItem[] = [], assignedThisWeek = 0) {
 
     return {
         ...signedIn(),
+        'GET /api/categories': {
+            body: [
+                ...categories,
+                { id: 4, slug: 'home', name: 'Home', color: '#3b7dd8', icon: 'house' },
+            ],
+        },
         'GET /api/brain-dump': () => ({ body: { items, assigned_this_week: assigned } }),
         'POST /api/brain-dump': ({ body }: { body: unknown }) => {
             const created = entry({ id: nextId++, ...(body as object) });
@@ -221,7 +227,7 @@ describe('add to plan', () => {
                 calls.find((call) => call.path === '/api/brain-dump/7/assign')?.body,
             ).toMatchObject({
                 period_key: nextPeriod(today).key,
-                category_id: 3, // Contact List goes to Other
+                category_id: 4, // Contact List goes to Home
             }),
         );
 

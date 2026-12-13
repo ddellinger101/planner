@@ -44,6 +44,8 @@ class ItemController extends Controller
         $items = Item::query()
             ->when($filters['scope'] ?? null, fn ($q, $scope) => $q->where('scope', $scope))
             ->when($filters['period_key'] ?? null, fn ($q, $key) => $q->where('period_key', $key))
+            // A date range asks for day tasks: a goal with a due date stays on its period's page.
+            ->when(isset($filters['from']) || isset($filters['to']), fn ($q) => $q->where('scope', Scope::Day))
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('due_date', '>=', $from))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('due_date', '<=', $to))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
@@ -122,11 +124,11 @@ class ItemController extends Controller
         $data = $this->validated($request);
         $period = Period::parse($data['period_key']);
 
-        // Goals default to both people. Day tasks, and anything in Personal (slug "health"),
-        // which is personal, default to whoever added them.
+        // Goals, and anything for the wedding, default to both people. Other day tasks, and
+        // anything in Personal (slug "health"), which is personal, default to whoever added them.
         if (! array_key_exists('assignee_user_id', $data)) {
-            $personal = $period->scope === Scope::Day
-                || ($data['category_id'] ?? null) === Category::where('slug', 'health')->value('id');
+            $slug = Category::whereKey($data['category_id'] ?? null)->value('slug');
+            $personal = $slug === 'health' || ($period->scope === Scope::Day && $slug !== 'wedding');
 
             $data['assignee_user_id'] = $personal ? $request->user()->id : null;
         }

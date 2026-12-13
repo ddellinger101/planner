@@ -18,7 +18,7 @@ class ItemFactory extends Factory
     {
         return [
             'title' => fake()->sentence(3),
-            'category_id' => fn () => Category::where('slug', 'other')->value('id'),
+            'category_id' => fn () => Category::where('slug', 'home')->value('id'),
             'scope' => Scope::Day,
             'period_key' => '2027-01-04',
             'due_date' => '2027-01-04',
