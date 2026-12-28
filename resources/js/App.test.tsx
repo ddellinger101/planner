@@ -5,6 +5,7 @@ import { todayPeriod } from './lib/period';
 import { makeItem, mockApi, renderApp, signedIn } from './test/helpers';
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
     window.localStorage.clear();
@@ -175,6 +176,9 @@ describe('the app shell', () => {
     });
 
     it('moves between periods and jumps back to today', async () => {
+        // Not a week on screen, whatever the real date.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-16T12:00:00-05:00'));
         const { calls } = mockApi(signedIn());
 
         renderApp('/week/2026-W53');
