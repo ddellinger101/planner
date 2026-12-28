@@ -8,8 +8,8 @@ export type Reward = {
     id: number;
     title: string;
     description: string | null;
-    /** UTC timestamp. */
-    deadline: string;
+    /** UTC timestamp; null until the reward is assigned to tasks. */
+    deadline: string | null;
     status: RewardStatus;
     earned_at: string | null;
     claimed_at: string | null;
@@ -22,8 +22,8 @@ export type Reward = {
 export type RewardInput = {
     title: string;
     description: string | null;
-    /** YYYY-MM-DD: the reward is due by the end of that day. */
-    deadline: string;
+    /** YYYY-MM-DD: the reward is due by the end of that day. null while it has no tasks. */
+    deadline: string | null;
     beneficiary_user_id: number | null;
     item_ids: number[];
 };

@@ -33,7 +33,7 @@ const deadlineDate = (deadline: string, timeZone: string) =>
         day: '2-digit',
     }).format(new Date(deadline));
 
-/** Create a reward, or change or delete one: what it is, by when, and for which tasks. */
+/** Create a reward, or change or delete one: what it is, for which tasks and by when. */
 export default function RewardSheet({
     target,
     onClose,
@@ -64,7 +64,7 @@ export default function RewardSheet({
     const [title, setTitle] = useState(reward?.title ?? '');
     const [description, setDescription] = useState(reward?.description ?? '');
     const [deadline, setDeadline] = useState(
-        reward ? deadlineDate(reward.deadline, user.timezone) : (big3Of ?? week).end,
+        reward?.deadline ? deadlineDate(reward.deadline, user.timezone) : (big3Of ?? week).end,
     );
     const [beneficiary, setBeneficiary] = useState<number | null>(
         reward?.beneficiary_user_id ?? null,
@@ -110,8 +110,12 @@ export default function RewardSheet({
         setChosen(next);
     };
 
+    // Without tasks it is saved to be assigned later, with no deadline until then.
+    const assigned = selected.size > 0;
     const busy = save.isPending || remove.isPending;
-    const canSave = title.trim() !== '' && deadline !== '' && selected.size > 0 && !busy;
+    // The Big 3 being chosen for it must have loaded, or it would save without them.
+    const waiting = big3Of !== undefined && chosen === null && big3Goals.isPending;
+    const canSave = title.trim() !== '' && (!assigned || deadline !== '') && !waiting && !busy;
     const colorOf = (item: Item) =>
         categories.data?.find((category) => category.id === item.category_id)?.color;
 
@@ -138,7 +142,7 @@ export default function RewardSheet({
                     id: reward?.id,
                     title: title.trim(),
                     description: description.trim() || null,
-                    deadline,
+                    deadline: assigned ? deadline : null,
                     beneficiary_user_id: beneficiary,
                     item_ids: [...selected.keys()],
                 },
@@ -200,44 +204,30 @@ export default function RewardSheet({
                     onChange={(event) => setDescription(event.target.value)}
                 />
 
-                <div className="row g-3 mb-3">
-                    <div className="col-12 col-sm-6">
-                        <label className="field-label" htmlFor="reward-deadline">
-                            Earn it by the end of
+                {household.members.length > 1 && (
+                    <div className="mb-3">
+                        <label className="field-label" htmlFor="reward-for">
+                            Who it’s for
                         </label>
-                        <input
-                            id="reward-deadline"
+                        <select
+                            id="reward-for"
                             className="field-input"
-                            type="date"
-                            value={deadline}
-                            onChange={(event) => setDeadline(event.target.value)}
-                        />
+                            value={beneficiary ?? ''}
+                            onChange={(event) =>
+                                setBeneficiary(
+                                    event.target.value ? Number(event.target.value) : null,
+                                )
+                            }
+                        >
+                            <option value="">Both of us</option>
+                            {household.members.map((member) => (
+                                <option key={member.id} value={member.id}>
+                                    {member.name}
+                                </option>
+                            ))}
+                        </select>
                     </div>
-                    {household.members.length > 1 && (
-                        <div className="col-12 col-sm-6">
-                            <label className="field-label" htmlFor="reward-for">
-                                Who it’s for
-                            </label>
-                            <select
-                                id="reward-for"
-                                className="field-input"
-                                value={beneficiary ?? ''}
-                                onChange={(event) =>
-                                    setBeneficiary(
-                                        event.target.value ? Number(event.target.value) : null,
-                                    )
-                                }
-                            >
-                                <option value="">Both of us</option>
-                                {household.members.map((member) => (
-                                    <option key={member.id} value={member.id}>
-                                        {member.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                </div>
+                )}
 
                 <span className="field-label" id="reward-tasks">
                     Tasks to finish ({selected.size} chosen)
@@ -311,6 +301,25 @@ export default function RewardSheet({
                             </li>
                         ))}
                     </ul>
+                )}
+
+                {assigned ? (
+                    <div className="mb-3">
+                        <label className="field-label" htmlFor="reward-deadline">
+                            Earn it by the end of
+                        </label>
+                        <input
+                            id="reward-deadline"
+                            className="field-input"
+                            type="date"
+                            value={deadline}
+                            onChange={(event) => setDeadline(event.target.value)}
+                        />
+                    </div>
+                ) : (
+                    <p className="text-soft small">
+                        No tasks yet? Save it now and assign it whenever you’re ready.
+                    </p>
                 )}
 
                 {(save.isError || remove.isError) && (

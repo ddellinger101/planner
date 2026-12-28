@@ -20,7 +20,8 @@ class RewardEvaluator
 {
     public function evaluate(Reward $reward): Reward
     {
-        if ($reward->status !== RewardStatus::Active) {
+        // One not assigned to any tasks yet has no deadline: it can't be earned or expire.
+        if ($reward->status !== RewardStatus::Active || $reward->deadline === null) {
             return $reward;
         }
 

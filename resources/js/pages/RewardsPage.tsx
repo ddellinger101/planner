@@ -68,7 +68,10 @@ export default function RewardsPage() {
             reward.beneficiary_user_id === person,
     );
     const earned = all.filter((reward) => reward.status === 'earned');
-    const active = all.filter((reward) => reward.status === 'active');
+    const active = all.filter((reward) => reward.status === 'active' && reward.deadline !== null);
+    const unassigned = all.filter(
+        (reward) => reward.status === 'active' && reward.deadline === null,
+    );
     const past = all.filter((reward) => reward.status === 'claimed' || reward.status === 'expired');
 
     const close = () => {
@@ -93,8 +96,8 @@ export default function RewardsPage() {
 
                 {rewards.isSuccess && all.length === 0 && (
                     <EmptyState icon={Gift} title="Something to look forward to">
-                        Pick a task or a few, name a reward and set a deadline. Finish them all in
-                        time and it’s yours.
+                        Name a reward, then assign it to a task or a few, now or later. Finish them
+                        all in time and it’s yours.
                     </EmptyState>
                 )}
 
@@ -119,6 +122,22 @@ export default function RewardsPage() {
                         <h2 className="font-display section-heading">In progress</h2>
                         <div className="row g-3">
                             {active.map((reward) => (
+                                <div key={reward.id} className="col-12 col-md-6 col-xl-4">
+                                    <RewardCard
+                                        reward={reward}
+                                        onEdit={() => setSheet({ kind: 'edit', reward })}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </>
+                )}
+
+                {unassigned.length > 0 && (
+                    <>
+                        <h2 className="font-display section-heading">Not assigned yet</h2>
+                        <div className="row g-3">
+                            {unassigned.map((reward) => (
                                 <div key={reward.id} className="col-12 col-md-6 col-xl-4">
                                     <RewardCard
                                         reward={reward}
@@ -157,7 +176,7 @@ function RewardCard({ reward, onEdit }: { reward: Reward; onEdit: () => void }) 
     const earned = reward.status === 'earned';
     const items = countedItems(reward);
     const done = items.filter((item) => item.status === 'done').length;
-    const left = timeLeft(reward.deadline);
+    const left = reward.deadline === null ? null : timeLeft(reward.deadline);
     const beneficiary = household.members.find(
         (member) => member.id === reward.beneficiary_user_id,
     );
@@ -196,10 +215,12 @@ function RewardCard({ reward, onEdit }: { reward: Reward; onEdit: () => void }) 
                         Earned {reward.earned_at ? formatDay(reward.earned_at, user.timezone) : ''}
                     </span>
                 ) : (
-                    <span className={left.urgent ? 'is-urgent' : ''}>
-                        <Clock aria-hidden="true" size={14} />
-                        {left.text} (by {formatDay(reward.deadline, user.timezone)})
-                    </span>
+                    left && (
+                        <span className={left.urgent ? 'is-urgent' : ''}>
+                            <Clock aria-hidden="true" size={14} />
+                            {left.text} (by {formatDay(reward.deadline!, user.timezone)})
+                        </span>
+                    )
                 )}
                 <span>
                     <User aria-hidden="true" size={14} />
@@ -212,7 +233,9 @@ function RewardCard({ reward, onEdit }: { reward: Reward; onEdit: () => void }) 
                 </span>
             </div>
 
-            <CompletionBar label="Tasks done" done={done} total={items.length} />
+            {(earned || left) && (
+                <CompletionBar label="Tasks done" done={done} total={items.length} />
+            )}
 
             {earned ? (
                 <button
@@ -222,6 +245,10 @@ function RewardCard({ reward, onEdit }: { reward: Reward; onEdit: () => void }) 
                     onClick={() => claim.mutate(reward.id)}
                 >
                     Claim it
+                </button>
+            ) : !left ? (
+                <button type="button" className="button-plain justify-self-start" onClick={onEdit}>
+                    Assign tasks
                 </button>
             ) : (
                 <ul className="reward-tasks">
@@ -259,7 +286,7 @@ function PastRewards({ rewards, onEdit }: { rewards: Reward[]; onEdit: (reward: 
                         <span className="text-soft small">
                             {reward.status === 'claimed'
                                 ? `Claimed ${reward.claimed_at ? formatDay(reward.claimed_at, user.timezone) : ''}`
-                                : `Expired ${formatDay(reward.deadline, user.timezone)}`}
+                                : `Expired ${reward.deadline ? formatDay(reward.deadline, user.timezone) : ''}`}
                         </span>
                         {/* An expired reward can be given a later deadline. */}
                         {reward.status === 'expired' && (

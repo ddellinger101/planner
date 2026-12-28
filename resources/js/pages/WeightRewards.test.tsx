@@ -316,6 +316,52 @@ describe('rewards', () => {
         );
     });
 
+    it('saves a reward without tasks, and assigns it later', async () => {
+        let saved: Reward[] = [];
+        const { calls } = mockApi({
+            ...signedIn(),
+            'GET /api/rewards': () => ({ body: saved }),
+            'GET /api/items': { body: [makeItem({ id: 21, title: 'Run three times' })] },
+            'POST /api/rewards': ({ body }) => {
+                saved = [reward({ ...(body as object), items: [] })];
+
+                return { status: 201, body: saved[0] };
+            },
+            'PATCH /api/rewards/1': () => ({ body: saved[0] }),
+        });
+
+        renderApp('/rewards');
+        await userEvent.click(await screen.findByRole('button', { name: 'Add a reward' }));
+        let dialog = within(screen.getByRole('dialog', { name: 'New reward' }));
+        await userEvent.type(dialog.getByLabelText('The reward'), 'Pizza night');
+        expect(dialog.queryByLabelText('Earn it by the end of')).not.toBeInTheDocument();
+        await userEvent.click(dialog.getByRole('button', { name: 'Create reward' }));
+
+        expect(
+            await screen.findByRole('heading', { name: 'Not assigned yet' }),
+        ).toBeInTheDocument();
+        expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+            title: 'Pizza night',
+            deadline: null,
+            item_ids: [],
+        });
+
+        await userEvent.click(screen.getByRole('button', { name: 'Assign tasks' }));
+        dialog = within(screen.getByRole('dialog', { name: 'Edit reward' }));
+        await userEvent.click(await dialog.findByRole('checkbox', { name: 'Run three times' }));
+        fireEvent.change(dialog.getByLabelText('Earn it by the end of'), {
+            target: { value: '2027-01-10' },
+        });
+        await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+
+        await waitFor(() =>
+            expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({
+                deadline: '2027-01-10',
+                item_ids: [21],
+            }),
+        );
+    });
+
     it('starts a Big 3 reward with this week’s starred goals chosen', async () => {
         mockApi({
             ...signedIn(),
