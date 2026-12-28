@@ -28,6 +28,8 @@ import type { Item } from '@/api/items';
 import { usePendingReviews } from '@/api/review';
 import { parsePeriod, todayPeriod, type Scope } from '@/lib/period';
 import { relatedPeriod, SCOPE_NAMES, SCOPES } from '@/lib/periodLabels';
+import { WEDDING } from '@/lib/categories';
+import { useSections } from '@/lib/useSections';
 import { useRemembered } from '@/lib/useRemembered';
 import { useCurrentPeriod, useToday } from '@/lib/useCurrentPeriod';
 import { EventEditorProvider, type EventDraft } from '@/context/EventEditorContext';
@@ -108,7 +110,13 @@ const SCOPE_ICONS: Record<Scope, LucideIcon> = {
     year: Target,
 };
 
-type Page = { path: string; label: string; icon: LucideIcon };
+type Page = {
+    path: string;
+    label: string;
+    icon: LucideIcon;
+    /** The section it belongs to: turned off, the page leaves the menu. */
+    section?: string;
+};
 
 // The places used every day, in order. Everything else is under "More".
 const MAIN_SCOPES: Scope[] = ['day', 'week'];
@@ -119,14 +127,16 @@ const MAIN_PAGES: Page[] = [
 const MORE_SCOPES = SCOPES.filter((scope) => !MAIN_SCOPES.includes(scope));
 const OTHER_PAGES: Page[] = [
     { path: '/brain-dump', label: 'Brain Dump', icon: Brain },
-    { path: '/wedding', label: 'Wedding', icon: Gem },
+    { path: '/wedding', label: 'Wedding', icon: Gem, section: WEDDING },
     { path: '/reports', label: 'Reports', icon: ChartColumn },
     { path: '/rewards', label: 'Rewards', icon: Gift },
     { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
-/** What the "More" page lists. */
-export const MORE_PAGES: Page[] = [
+const inMenu = (isShown: (section: string) => boolean) => (page: Page) =>
+    page.section === undefined || isShown(page.section);
+
+const MORE_PAGES: Page[] = [
     ...MORE_SCOPES.map((scope) => ({
         path: `/${scope}`,
         label: SCOPE_NAMES[scope],
@@ -134,6 +144,13 @@ export const MORE_PAGES: Page[] = [
     })),
     ...OTHER_PAGES,
 ];
+
+/** What the "More" page lists. */
+export function useMorePages(): Page[] {
+    const { isShown } = useSections();
+
+    return MORE_PAGES.filter(inMenu(isShown));
+}
 
 type NavItemProps = {
     to: string;
@@ -163,6 +180,7 @@ function NavItem({ to, label, icon: Icon, active }: NavItemProps) {
 export default function AppShell() {
     const { user } = useSession();
     const { enabled: routines } = useRoutines();
+    const { isShown } = useSections();
     const { pathname } = useLocation();
     const current = useCurrentPeriod();
     const today = useToday();
@@ -253,7 +271,10 @@ export default function AppShell() {
             pageLink(page.path === '/routines' && !routines ? { ...page, label: 'Habits' } : page),
         ),
     ];
-    const moreLinks = [...MORE_SCOPES.map(scopeLink), ...OTHER_PAGES.map(pageLink)];
+    const moreLinks = [
+        ...MORE_SCOPES.map(scopeLink),
+        ...OTHER_PAGES.filter(inMenu(isShown)).map(pageLink),
+    ];
     // "More" is lit for anything without a place of its own.
     const onMorePage = !mainLinks.some((link) => link.active);
     // The rail has room to unfold it in place, and remembers whether you did.

@@ -5,9 +5,12 @@ import { CHEF_URL, useMeals, type Meal, type MealSlot } from '@/api/day';
 import type { CalendarEvent } from '@/api/events';
 import { useGoogle } from '@/api/google';
 import type { Item, ItemChanges } from '@/api/items';
+import { assigneeOf } from '@/components/CategoryBox';
 import EventChip from '@/components/EventChip';
 import MealNote from '@/components/MealNote';
+import OwnerTag from '@/components/OwnerTag';
 import { useEventEditor } from '@/context/EventEditorContext';
+import { useSession } from '@/context/SessionContext';
 import { parsePeriod } from '@/lib/period';
 import { periodName } from '@/lib/periodLabels';
 
@@ -144,6 +147,7 @@ type OverdueProps = {
 
 /** Open tasks from earlier days, each with a one-tap way to deal with it. */
 export function OverdueStrip({ items, today, onChange }: OverdueProps) {
+    const { household } = useSession();
     const [open, setOpen] = useState(true);
 
     if (items.length === 0) {
@@ -170,7 +174,10 @@ export function OverdueStrip({ items, today, onChange }: OverdueProps) {
                     {items.map((item) => (
                         <li key={item.id}>
                             <span className="overdue-title">
-                                {item.title}
+                                <span>
+                                    {item.title}{' '}
+                                    <OwnerTag assignee={assigneeOf(item, household.members)} />
+                                </span>
                                 <span className="text-soft small">
                                     {periodName(parsePeriod(item.period_key)!)}
                                 </span>

@@ -21,7 +21,8 @@ const SIDE_BY_SIDE_MINUTES = 30;
 export type TimedEvent = { event: CalendarEvent; start: number; end: number };
 
 type Props = {
-    items: Item[];
+    /** The day's tasks, while planning it. Left out, only events are shown. */
+    items?: Item[];
     /** The day's events that have times. */
     events?: TimedEvent[];
     /** The day's events that last all of it; they sit above the hours. */
@@ -30,13 +31,13 @@ type Props = {
     date: string;
     categories: Category[];
     members: Member[];
-    /** The hours the user wants shown; widened to fit any task outside them. */
+    /** The hours the user wants shown; widened to fit anything outside them. */
     startHour: number;
     endHour: number;
     /** Minutes since midnight right now, when this is today's timeline. */
     nowMinutes: number | null;
-    onChange: (item: Item, changes: ItemChanges) => void;
-    onEdit: (item: Item) => void;
+    onChange?: (item: Item, changes: ItemChanges) => void;
+    onEdit?: (item: Item) => void;
 };
 
 const toMinutes = (time: string) => {
@@ -130,9 +131,9 @@ function layOut(items: Item[], events: TimedEvent[]): Block[] {
 }
 
 /**
- * The day in time order: tasks with no time first, then the hours with the
- * timed tasks laid on them. On desktop a task can be dragged onto an hour to
- * give it a time, or back to "Anytime" to clear it.
+ * The day's events laid on its hours. Given tasks too, it starts with the ones
+ * that have no time and lays the rest among the events; on desktop a task can
+ * be dragged onto an hour to give it a time, or back to "Anytime" to clear it.
  */
 export default function Timeline({
     items,
@@ -144,11 +145,12 @@ export default function Timeline({
     startHour,
     endHour,
     nowMinutes,
-    onChange,
-    onEdit,
+    onChange = () => {},
+    onEdit = () => {},
 }: Props) {
     const [dropTarget, setDropTarget] = useState<number | 'anytime' | null>(null);
-    const active = items.filter((item) => item.status !== 'dropped');
+    const showsTasks = items !== undefined;
+    const active = (items ?? []).filter((item) => item.status !== 'dropped');
     const { inRoutine } = useRoutines();
 
     // "Anytime" is what is still waiting for a slot: finished tasks and routine
@@ -176,7 +178,7 @@ export default function Timeline({
         active.find((item) => item.id === Number(event.dataTransfer.getData(ITEM_DRAG_TYPE)));
 
     const allowDrop = (event: DragEvent, target: number | 'anytime') => {
-        if (event.dataTransfer.types.includes(ITEM_DRAG_TYPE)) {
+        if (showsTasks && event.dataTransfer.types.includes(ITEM_DRAG_TYPE)) {
             event.preventDefault();
             event.dataTransfer.dropEffect = 'move';
             setDropTarget(target);
@@ -229,35 +231,37 @@ export default function Timeline({
                 </ul>
             )}
 
-            <div
-                className={`timeline-anytime${dropTarget === 'anytime' ? ' is-drop-target' : ''}`}
-                onDragOver={(event) => allowDrop(event, 'anytime')}
-                onDragLeave={() => setDropTarget(null)}
-                onDrop={dropOnAnytime}
-            >
-                <h3 className="field-label mb-1">Anytime</h3>
-                {untimed.length === 0 ? (
-                    <p className="text-soft small mb-0">
-                        {blocks.some((block) => block.item)
-                            ? 'Everything has a time.'
-                            : 'Nothing planned yet.'}
-                    </p>
-                ) : (
-                    <ul className="task-list">
-                        {untimed.map((item) => (
-                            <TaskRow
-                                key={item.id}
-                                item={item}
-                                color={colorOf(item)}
-                                assignee={assigneeOf(item, members)}
-                                compact
-                                onChange={(changes) => onChange(item, changes)}
-                                onEdit={() => onEdit(item)}
-                            />
-                        ))}
-                    </ul>
-                )}
-            </div>
+            {showsTasks && (
+                <div
+                    className={`timeline-anytime${dropTarget === 'anytime' ? ' is-drop-target' : ''}`}
+                    onDragOver={(event) => allowDrop(event, 'anytime')}
+                    onDragLeave={() => setDropTarget(null)}
+                    onDrop={dropOnAnytime}
+                >
+                    <h3 className="field-label mb-1">Anytime</h3>
+                    {untimed.length === 0 ? (
+                        <p className="text-soft small mb-0">
+                            {blocks.some((block) => block.item)
+                                ? 'Everything has a time.'
+                                : 'Nothing planned yet.'}
+                        </p>
+                    ) : (
+                        <ul className="task-list">
+                            {untimed.map((item) => (
+                                <TaskRow
+                                    key={item.id}
+                                    item={item}
+                                    color={colorOf(item)}
+                                    assignee={assigneeOf(item, members)}
+                                    compact
+                                    onChange={(changes) => onChange(item, changes)}
+                                    onEdit={() => onEdit(item)}
+                                />
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
 
             <div
                 className="timeline-hours"
@@ -289,7 +293,10 @@ export default function Timeline({
                         />
                     )}
 
-                <ul className="timeline-blocks" aria-label="Timed tasks and events">
+                <ul
+                    className="timeline-blocks"
+                    aria-label={showsTasks ? 'Timed tasks and events' : 'Timed events'}
+                >
                     {blocks.map(({ item, event, start, end, depth, column, columns }) => {
                         // The stylesheet turns these three into a left edge and a width.
                         const place = {

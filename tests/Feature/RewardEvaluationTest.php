@@ -143,3 +143,32 @@ it('only touches the rewards a task belongs to, in its own household', function 
         ->and($other->refresh()->status->value)->toBe('active')
         ->and(Reward::withoutGlobalScope('household')->find($theirs->id)->status->value)->toBe('active');
 });
+
+it('can be saved without tasks, and waits until it is assigned to some', function () {
+    foreach (['Movie night', 'New strings'] as $title) {
+        // A deadline means nothing until there is something to finish.
+        $this->postJson('/api/rewards', ['title' => $title, 'deadline' => '2027-01-10'])
+            ->assertCreated()->assertJson(['status' => 'active', 'deadline' => null, 'items' => []]);
+    }
+
+    $this->travelTo('2027-03-01 17:00:00');
+    app(RewardEvaluator::class)->evaluateAll();
+    $reward = Reward::where('title', 'Movie night')->sole();
+    expect($reward->status->value)->toBe('active');
+
+    $item = Item::factory()->ownedBy($this->user)->create();
+    $this->patchJson("/api/rewards/{$reward->id}", ['item_ids' => [$item->id]])->assertJsonValidationErrors('deadline');
+    $this->patchJson("/api/rewards/{$reward->id}", ['item_ids' => [$item->id], 'deadline' => '2027-03-07'])->assertOk();
+
+    finish($item);
+    expect($reward->refresh()->status->value)->toBe('earned');
+});
+
+it('goes back to waiting when its tasks are taken off, even after it expired', function () {
+    [$reward] = rewardWith(1);
+    $this->travelTo('2027-01-15 17:00:00');
+    $this->getJson('/api/rewards')->assertJsonPath('0.status', 'expired');
+
+    $this->patchJson("/api/rewards/{$reward->id}", ['item_ids' => [], 'deadline' => null])
+        ->assertOk()->assertJson(['status' => 'active', 'deadline' => null]);
+});

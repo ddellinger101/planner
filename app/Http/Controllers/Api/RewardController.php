@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class RewardController extends Controller
 {
@@ -32,9 +33,10 @@ class RewardController extends Controller
         $reward = DB::transaction(function () use ($request, $data) {
             $reward = Reward::create([
                 ...collect($data)->except('item_ids'),
+                'deadline' => empty($data['item_ids']) ? null : $data['deadline'],
                 'created_by' => $request->user()->id,
             ]);
-            $reward->items()->sync($data['item_ids']);
+            $reward->items()->sync($data['item_ids'] ?? []);
 
             return $reward;
         });
@@ -54,6 +56,14 @@ class RewardController extends Controller
 
             if (array_key_exists('item_ids', $data)) {
                 $reward->items()->sync($data['item_ids']);
+            }
+
+            // With its last task taken off, it goes back to waiting to be assigned.
+            if (
+                in_array($reward->status, [RewardStatus::Active, RewardStatus::Expired], true)
+                && ! $this->isAssigned($reward)
+            ) {
+                $reward->update(['status' => RewardStatus::Active, 'deadline' => null]);
             }
 
             // A later deadline gives an expired reward another chance.
@@ -83,6 +93,12 @@ class RewardController extends Controller
         return response()->json($reward->refresh()->load('items'));
     }
 
+    /** Whether it is linked to any task, counting deleted ones. */
+    private function isAssigned(Reward $reward): bool
+    {
+        return $reward->items()->withoutGlobalScopes()->exists();
+    }
+
     /** @return array<string, mixed> */
     private function validated(Request $request, ?Reward $reward = null): array
     {
@@ -92,17 +108,25 @@ class RewardController extends Controller
         $data = $request->validate([
             'title' => [$required, 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'deadline' => [$required, 'date'],
+            'deadline' => ['nullable', 'date'],
             'beneficiary_user_id' => [
                 'nullable', 'integer',
                 Rule::exists('users', 'id')->where('household_id', $householdId),
             ],
-            'item_ids' => [$required, 'array', 'min:1'],
+            // None yet is fine: a reward can be assigned to tasks later.
+            'item_ids' => ['array'],
             'item_ids.*' => [
                 'integer', 'distinct',
                 Rule::exists('items', 'id')->where('household_id', $householdId)->whereNull('deleted_at'),
             ],
         ]);
+
+        $assigned = isset($data['item_ids']) ? $data['item_ids'] !== [] : $reward !== null && $this->isAssigned($reward);
+        $deadline = array_key_exists('deadline', $data) ? $data['deadline'] : $reward?->deadline;
+
+        if ($assigned && $deadline === null) {
+            throw ValidationException::withMessages(['deadline' => 'A reward with tasks needs a deadline.']);
+        }
 
         // Deadlines are stored in UTC. One without an offset is in the user's
         // timezone, and a bare date means the end of that day.

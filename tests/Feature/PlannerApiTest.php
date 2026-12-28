@@ -277,12 +277,10 @@ describe('rewards', function () {
         expect(Reward::sole()->deadline->toIso8601String())->toBe('2027-07-11T03:59:59+00:00');
     });
 
-    it('needs at least one task from this household', function () {
+    it('only links tasks from this household', function () {
         signIn();
         $theirs = Item::factory()->ownedBy(User::factory()->create())->create();
 
-        $this->postJson('/api/rewards', ['title' => 'x', 'deadline' => '2027-01-10', 'item_ids' => []])
-            ->assertJsonValidationErrors('item_ids');
         $this->postJson('/api/rewards', ['title' => 'x', 'deadline' => '2027-01-10', 'item_ids' => [$theirs->id]])
             ->assertJsonValidationErrors('item_ids.0');
     });

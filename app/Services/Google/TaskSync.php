@@ -103,12 +103,12 @@ class TaskSync
         $account->taskLists()->whereNotIn('google_list_id', array_column($remote, 'id'))->delete();
     }
 
-    /** Create a Google list for every category that has none. */
+    /** Create a Google list for every category that has none, except those turned off. */
     public function createMissingLists(GoogleAccount $account): void
     {
         $mapped = $account->taskLists()->whereNotNull('category_id')->pluck('category_id');
 
-        foreach (Category::whereNotIn('id', $mapped)->orderBy('sort')->get() as $category) {
+        foreach (Category::whereNotIn('id', [...$mapped, ...$account->user->household->hiddenCategoryIds()])->orderBy('sort')->get() as $category) {
             $list = $this->tasks->createTaskList($account, $category->name);
 
             $account->taskLists()->create([

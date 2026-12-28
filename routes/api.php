@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [MeController::class, 'show']);
     Route::get('/categories', [MeController::class, 'categories']);
+    Route::patch('/categories/{category:slug}', [MeController::class, 'updateCategory']);
 
     Route::get('/google', [GoogleController::class, 'show']);
     Route::patch('/google', [GoogleController::class, 'update']);

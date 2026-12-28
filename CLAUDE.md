@@ -23,7 +23,8 @@ Every page is organized into the same categories:
 | Home       | Many tasks belong to morning/evening routines.                         |
 | Family     |                                                                        |
 | Only 4 You | Dustin's music project. Has its own custom icon.                       |
-| Wedding    | Slug `wedding`; took Other's place. Everything in it is for both people. |
+| Wedding    | Slug `wedding`. Everything in it is for both people. Can be turned off. |
+| Other      | Slug `other`. What fits nowhere else. Can be turned off.                |
 
 What each view carries over from the book:
 
@@ -145,8 +146,9 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   time for the routines. Everything else is shared by the household.
 - While one person's view is on screen, a new day task is assigned to that person
   (`useCreateItem`), so it doesn't vanish from the view it was added in.
-- A task's or event's owner initial is drawn only in the Both view (`useShowsOwners`); in the
-  other views whose it is is already clear.
+- A task that is the other person's carries their initial in the Default and Both views
+  (`OwnerTag`, `useTaskOwner`); your own tasks and ones for both never do. An event's owner is
+  drawn in the Both view only (`useShowsOwners`). One person's view has no initials.
 - Each person can hide, for themselves only, a calendar someone else in the household shows
   (`hidden_calendars`; `/api/events` leaves those calendars out for that viewer).
 - A new person gets the first unused color from `User::PERSON_COLORS` (mirrored in
@@ -186,7 +188,8 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   expires if the deadline passes first (`app/Services/RewardEvaluator.php`). Dropped and deleted
   tasks stop counting. It is re-checked when a linked task changes, when rewards are listed or
   edited, and nightly. Earned, expired and claimed are final, except that giving an expired
-  reward a later deadline reopens it.
+  reward a later deadline reopens it. A reward can be saved with no tasks to assign later: until
+  then its deadline is null, and it can't be earned or expire.
 - The weight chart is hand-drawn SVG (`WeightChart.tsx`), sized to its container. Its line
   color is the `--chart-line` token, which was checked with the dataviz palette validator on
   both themes; re-run it if the color changes. Goals are drawn as neutral levels, not series.
@@ -194,6 +197,12 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   dates, under quarter goals, under year goals. The wedding day is the last Wedding important date.
   New Wedding items, day tasks too, default to both people (`lib/categories.ts`, `ItemController`).
   Where nothing picks a category (Brain Dump, a week's day column) the fallback is Home, never Wedding.
+- Wedding and Other are optional sections (`Category::OPTIONAL`, `OPTIONAL_SECTIONS` in
+  `lib/categories.ts`), switched for the whole household in Settings
+  (`households.hidden_categories`, a list of slugs). Off, what they hold is kept but left out:
+  `/api/categories` skips them (`all=1` doesn't) and queries that list, count or remind use the
+  `inShownCategories` scope, so a new query over items or important dates needs it too. Google
+  Tasks keeps syncing a section that is off. `useSections` hides the Wedding page and menu entry.
 - A goal can have a `due_date` (shown as "by Feb 28"). `/api/items?from&to` lists day tasks only,
   so a dated goal stays on its period's page and never shows up as a day task.
 - The Wedding page (`/wedding`, in the nav after Brain Dump) is shared by both people;
@@ -271,7 +280,9 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   position; use the scroller. The frame's height is `100%` handed down from `<html>`, not a
   viewport unit: `dvh`/`lvh` count the status bar in an iOS Home Screen app and push the
   bottom bar partly off screen.
-- On the Day view's Schedule, events lasting the whole day (all-day, or midnight to midnight)
+- The Day view's Schedule shows events only; its tasks are in their boxes. The Organize step of
+  planning a day passes `Timeline` the tasks too, to drag them onto a time.
+- On the Schedule, events lasting the whole day (all-day, or midnight to midnight)
   sit in a strip above the hours. Timed blocks each run the full width; one starting during
   another is laid over it and stepped in, and only blocks starting within half an hour of
   each other share the width (`layOut` in `Timeline.tsx`; the stylesheet does the arithmetic

@@ -29,10 +29,13 @@ class BrainDumpController extends Controller
     public function index(Request $request): JsonResponse
     {
         $week = Period::today(Scope::Week, $request->user()->timezone);
+        $hidden = $request->user()->household->hiddenCategoryIds();
 
         return response()->json([
             // Items stay on the board until they are added to the plan.
             'items' => BrainDumpItem::whereNull('assigned_item_id')
+                // An undated Google task belongs to the category of its list.
+                ->when($hidden !== [], fn ($q) => $q->whereDoesntHave('googleTaskList', fn ($q) => $q->whereIn('category_id', $hidden)))
                 ->with('googleTaskList')
                 ->orderBy('sort')
                 ->orderBy('id')

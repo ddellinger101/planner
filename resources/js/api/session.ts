@@ -25,7 +25,13 @@ export type Session = {
         day_start_hour: number;
         day_end_hour: number;
     };
-    household: { id: number; name: string; members: Member[] };
+    household: {
+        id: number;
+        name: string;
+        /** Slugs of the categories turned off in Settings. An answer kept offline may predate it. */
+        hidden_categories?: string[];
+        members: Member[];
+    };
 };
 
 export type Category = {
@@ -78,6 +84,14 @@ export const removeBackground = () => api<Session>('/api/me/background', { metho
 /** The colors a person can pick; the same list as `User::PERSON_COLORS` on the server. */
 export const PERSON_COLORS = ['#2f8f83', '#e8677a', '#3b7dd8', '#8257d6', '#d9822b', '#64748b'];
 
+/** The categories in use, leaving out any turned off in Settings. */
 export const fetchCategories = () => api<Category[]>('/api/categories');
+
+/** Every category, for Settings. */
+export const fetchAllCategories = () => api<Category[]>('/api/categories?all=1');
+
+/** Turn an optional section on or off for the household. */
+export const updateSection = ({ slug, shown }: { slug: string; shown: boolean }) =>
+    api<Session>(`/api/categories/${slug}`, { method: 'PATCH', body: { shown } });
 
 export const signOut = () => api<null>('/auth/logout', { method: 'POST' });

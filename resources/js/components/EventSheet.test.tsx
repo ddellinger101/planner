@@ -133,7 +133,7 @@ describe('the day’s events', () => {
         ).toBeInTheDocument();
         expect(events.getByRole('button', { name: 'Conference, All day' })).toBeInTheDocument();
 
-        const schedule = within(screen.getByRole('list', { name: 'Timed tasks and events' }));
+        const schedule = within(screen.getByRole('list', { name: 'Timed events' }));
         expect(schedule.getByRole('button', { name: /Dentist/ })).toBeInTheDocument();
         expect(schedule.queryByRole('button', { name: /Conference/ })).not.toBeInTheDocument();
     });
@@ -162,10 +162,9 @@ describe('the day’s events', () => {
         // The day isn't stretched back to midnight to fit them.
         expect(schedule.queryByText('12 AM')).not.toBeInTheDocument();
         expect(
-            within(schedule.getByRole('list', { name: 'Timed tasks and events' })).queryByRole(
-                'button',
-                { name: /Wyeth/ },
-            ),
+            within(schedule.getByRole('list', { name: 'Timed events' })).queryByRole('button', {
+                name: /Wyeth/,
+            }),
         ).not.toBeInTheDocument();
     });
 

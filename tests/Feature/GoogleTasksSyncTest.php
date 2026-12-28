@@ -97,7 +97,7 @@ describe('lists', function () {
         $this->postJson('/api/google/lists/create-missing')->assertOk();
 
         expect(collect($this->google->lists)->pluck('title')->all())->toContain('Wedding')
-            ->and($this->account->taskLists()->whereNotNull('category_id')->count())->toBe(6);
+            ->and($this->account->taskLists()->whereNotNull('category_id')->count())->toBe(7);
     });
 });
 

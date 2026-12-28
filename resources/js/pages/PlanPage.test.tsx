@@ -6,6 +6,7 @@ import { todayPeriod } from '@/lib/period';
 import { makeItem, mockApi, renderApp, signedIn } from '@/test/helpers';
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     window.localStorage.clear();
 });
@@ -185,6 +186,9 @@ describe('rollover review', () => {
 
 describe('planning a week', () => {
     it('is reached from the Week view and walks through seven steps', async () => {
+        // The button names a week only when it is further off than the next one.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-16T12:00:00-05:00'));
         mockApi(signedIn());
 
         renderApp('/week/2027-W01');

@@ -8,8 +8,9 @@ import {
     type CalendarMode,
     type GoogleStatus,
 } from '@/api/google';
-import { fetchCategories } from '@/api/session';
+import { fetchAllCategories } from '@/api/session';
 import { useSession } from '@/context/SessionContext';
+import { useSections } from '@/lib/useSections';
 
 const RESULT_MESSAGES: Record<string, { text: string; good: boolean }> = {
     connected: { text: 'Google is connected. Your first sync is under way.', good: true },
@@ -166,11 +167,16 @@ function NotConnected({ status }: { status: GoogleStatus }) {
 
 function Connected({ status }: { status: GoogleStatus }) {
     const { user } = useSession();
-    const categories = useQuery({ queryKey: ['categories'], queryFn: fetchCategories }).data ?? [];
+    // A list can belong to a section that is turned off, and keeps its place.
+    const categories =
+        useQuery({ queryKey: ['categories', 'all'], queryFn: fetchAllCategories }).data ?? [];
+    const { isShown } = useSections();
     const action = useGoogleAction();
     const busy = action.isPending;
     const mapped = new Set(status.lists.map((list) => list.category_id));
-    const missing = categories.filter((category) => !mapped.has(category.id));
+    const missing = categories.filter(
+        (category) => !mapped.has(category.id) && isShown(category.slug),
+    );
 
     return (
         <>

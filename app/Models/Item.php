@@ -9,6 +9,7 @@ use App\Enums\Scope;
 use App\Enums\SyncState;
 use App\Jobs\PushItemToGoogle;
 use App\Models\Concerns\BelongsToHousehold;
+use App\Models\Concerns\HasHideableCategory;
 use App\Services\Google\TaskSync;
 use App\Services\RewardEvaluator;
 use Database\Factories\ItemFactory;
@@ -18,11 +19,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 
 class Item extends Model
 {
     /** @use HasFactory<ItemFactory> */
-    use BelongsToHousehold, HasFactory, SoftDeletes;
+    use BelongsToHousehold, HasFactory, HasHideableCategory, SoftDeletes;
 
     protected $guarded = [];
 
@@ -149,13 +151,15 @@ class Item extends Model
      * The goal already in a period under the same title, ignoring case and
      * punctuation, if any. Each person's goals are their own, so one of theirs
      * is not the same goal as one of someone else's. See sameGoal.ts for the
-     * twin of this comparison.
+     * twin of this comparison. One in a section that is turned off doesn't count:
+     * the new goal would disappear into it.
      */
     public static function sameGoalIn(string $periodKey, string $title, ?int $assigneeId): ?self
     {
         $key = self::titleKey($title);
 
         return self::where('period_key', $periodKey)
+            ->inShownCategories(Auth::user()?->household)
             ->where('status', '!=', ItemStatus::Dropped)
             ->when($assigneeId !== null, fn ($q) => $q->where(fn ($q) => $q
                 ->whereNull('assignee_user_id')

@@ -155,10 +155,10 @@ it('describes the signed-in user and their household', function () {
         ->assertJsonMissingPath('user.password');
 });
 
-it('lists the six planner categories in order', function () {
+it('lists the seven planner categories in order', function () {
     signIn();
 
     $this->getJson('/api/categories')
         ->assertOk()
-        ->assertJsonPath('*.slug', ['health', 'finances', 'home', 'family', 'only-4-you', 'wedding']);
+        ->assertJsonPath('*.slug', ['health', 'finances', 'home', 'family', 'only-4-you', 'wedding', 'other']);
 });
