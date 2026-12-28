@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToHousehold;
+use App\Models\Concerns\HasHideableCategory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ImportantDate extends Model
 {
-    use BelongsToHousehold;
+    use BelongsToHousehold, HasHideableCategory;
 
     protected $guarded = [];
 

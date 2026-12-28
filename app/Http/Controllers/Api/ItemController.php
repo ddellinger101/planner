@@ -185,12 +185,15 @@ class ItemController extends Controller
     /**
      * A person sees their own items and the ones that belong to both. With
      * `own_health`, Personal items that belong to someone else are left out:
-     * those stay private even when everything else is shared.
+     * those stay private even when everything else is shared. A section turned
+     * off in Settings is left out for everyone.
      *
      * @param  array<string, mixed>  $filters
      */
     private function forPerson($query, Request $request, array $filters): void
     {
+        $query->inShownCategories($request->user()->household);
+
         // Routines are personal: another person's are never listed, in any view.
         $query->where(fn ($q) => $q
             ->whereNull('routine')

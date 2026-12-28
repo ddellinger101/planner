@@ -22,6 +22,8 @@ beforeEach(function () {
 describe('the Wedding category', function () {
     it('takes the place of Other, which moves what it held to Home', function () {
         $wedding = slugId('wedding');
+        // As it was before Other came back as a category of its own.
+        DB::table('categories')->where('slug', 'other')->delete();
         DB::table('categories')->where('id', $wedding)->update(['slug' => 'other', 'name' => 'Other']);
         $chore = Item::factory()->ownedBy($this->user)->period('2027-01-04')->create(['category_id' => $wedding]);
 

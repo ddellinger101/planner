@@ -23,7 +23,8 @@ Every page is organized into the same categories:
 | Home       | Many tasks belong to morning/evening routines.                         |
 | Family     |                                                                        |
 | Only 4 You | Dustin's music project. Has its own custom icon.                       |
-| Wedding    | Slug `wedding`; took Other's place. Everything in it is for both people. |
+| Wedding    | Slug `wedding`. Everything in it is for both people. Can be turned off. |
+| Other      | Slug `other`. What fits nowhere else. Can be turned off.                |
 
 What each view carries over from the book:
 
@@ -194,6 +195,12 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   dates, under quarter goals, under year goals. The wedding day is the last Wedding important date.
   New Wedding items, day tasks too, default to both people (`lib/categories.ts`, `ItemController`).
   Where nothing picks a category (Brain Dump, a week's day column) the fallback is Home, never Wedding.
+- Wedding and Other are optional sections (`Category::OPTIONAL`, `OPTIONAL_SECTIONS` in
+  `lib/categories.ts`), switched for the whole household in Settings
+  (`households.hidden_categories`, a list of slugs). Off, what they hold is kept but left out:
+  `/api/categories` skips them (`all=1` doesn't) and queries that list, count or remind use the
+  `inShownCategories` scope, so a new query over items or important dates needs it too. Google
+  Tasks keeps syncing a section that is off. `useSections` hides the Wedding page and menu entry.
 - A goal can have a `due_date` (shown as "by Feb 28"). `/api/items?from&to` lists day tasks only,
   so a dated goal stays on its period's page and never shows up as a day task.
 - The Wedding page (`/wedding`, in the nav after Brain Dump) is shared by both people;

@@ -246,11 +246,12 @@ class ReminderPlanner
         return $local->gte($at) && $local->lt($at->addMinutes(self::GRACE_MINUTES));
     }
 
-    /** The person's own items and the ones that belong to both. */
+    /** The person's own items and the ones that belong to both, in the sections that are on. */
     private function mine(Builder $query, User $user): Builder
     {
         return $query
             ->where('household_id', $user->household_id)
+            ->inShownCategories($user->household)
             ->where(fn (Builder $q) => $q->where('assignee_user_id', $user->id)->orWhereNull('assignee_user_id'));
     }
 }

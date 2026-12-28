@@ -25,7 +25,7 @@ export const session: Session = {
         day_start_hour: 6,
         day_end_hour: 23,
     },
-    household: { id: 1, name: 'Our Planner', members: [dustin, elizabeth] },
+    household: { id: 1, name: 'Our Planner', hidden_categories: [], members: [dustin, elizabeth] },
 };
 
 export const categories: Category[] = [

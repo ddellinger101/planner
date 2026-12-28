@@ -28,7 +28,13 @@ class ImportantDateController extends Controller
         $to = CarbonImmutable::parse($range['to'], 'UTC');
         $occurrences = [];
 
-        foreach (ImportantDate::whereNull('hidden_at')->orderBy('date')->orderBy('id')->get() as $date) {
+        $dates = ImportantDate::whereNull('hidden_at')
+            ->inShownCategories($request->user()->household)
+            ->orderBy('date')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($dates as $date) {
             $years = $date->repeats_yearly ? range($from->year, $to->year) : [$date->date->year];
 
             foreach ($years as $year) {

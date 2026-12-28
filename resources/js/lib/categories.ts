@@ -3,6 +3,12 @@ import type { Category } from '@/api/session';
 /** The category whose items belong to both people, at every level, by default. */
 export const WEDDING = 'wedding';
 
+/** The sections Settings can turn off; the same list as `Category::OPTIONAL` on the server. */
+export const OPTIONAL_SECTIONS = [
+    { slug: WEDDING, name: 'Wedding', icon: 'gem', note: 'Also hides the Wedding page.' },
+    { slug: 'other', name: 'Other', icon: 'list-todo', note: 'For what fits nowhere else.' },
+];
+
 /**
  * The category a new item takes when nothing chose one: Home, the everyday
  * household list. Never Wedding, which is what took the old "Other" slot.

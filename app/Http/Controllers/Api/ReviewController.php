@@ -36,6 +36,7 @@ class ReviewController extends Controller
             $previous = $current->previous();
 
             $open = Item::where('period_key', $previous->key())
+                ->inShownCategories($request->user()->household)
                 ->where('status', ItemStatus::Open)
                 ->count();
 
