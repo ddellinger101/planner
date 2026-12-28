@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 import { useUpdateItem } from '@/api/items';
 import { countedItems, useClaimReward, useRewards, type Reward } from '@/api/rewards';
 import { fetchCategories } from '@/api/session';
+import { assigneeOf } from '@/components/CategoryBox';
 import Burst from '@/components/Burst';
 import EmptyState from '@/components/EmptyState';
 import PageHeader from '@/components/PageHeader';
@@ -261,6 +262,7 @@ function RewardCard({ reward, onEdit }: { reward: Reward; onEdit: () => void }) 
                                     (category) => category.id === item.category_id,
                                 )?.color ?? 'var(--accent)'
                             }
+                            assignee={assigneeOf(item, household.members)}
                             compact
                             onChange={(changes) => updateItem.mutate({ id: item.id, changes })}
                         />

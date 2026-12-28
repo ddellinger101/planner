@@ -146,8 +146,9 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   time for the routines. Everything else is shared by the household.
 - While one person's view is on screen, a new day task is assigned to that person
   (`useCreateItem`), so it doesn't vanish from the view it was added in.
-- A task's or event's owner initial is drawn only in the Both view (`useShowsOwners`); in the
-  other views whose it is is already clear.
+- A task that is the other person's carries their initial in the Default and Both views
+  (`OwnerTag`, `useTaskOwner`); your own tasks and ones for both never do. An event's owner is
+  drawn in the Both view only (`useShowsOwners`). One person's view has no initials.
 - Each person can hide, for themselves only, a calendar someone else in the household shows
   (`hidden_calendars`; `/api/events` leaves those calendars out for that viewer).
 - A new person gets the first unused color from `User::PERSON_COLORS` (mirrored in

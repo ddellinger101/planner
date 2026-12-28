@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import type { Member } from '@/api/session';
 import { useSession } from './SessionContext';
 
 const STORAGE_KEY = 'planner.person';
@@ -18,6 +19,8 @@ type PersonFilter = {
     person: number | null;
     /** True in the default view: leave out Personal items that belong to someone else. */
     ownHealth: boolean;
+    /** The signed-in person's id. */
+    self: number;
 };
 
 const PersonFilterContext = createContext<PersonFilter | null>(null);
@@ -35,7 +38,7 @@ function readStored(): PersonView {
 
 /** Whose items to show. The choice is remembered on this device. */
 export function PersonFilterProvider({ children }: { children: ReactNode }) {
-    const { household } = useSession();
+    const { user, household } = useSession();
     const [stored, setStored] = useState(readStored);
 
     // Ignore a remembered person who is no longer in the household.
@@ -65,18 +68,29 @@ export function PersonFilterProvider({ children }: { children: ReactNode }) {
             person: typeof view === 'number' ? view : null,
             // With one person there is nobody else's Personal to leave out.
             ownHealth: view === 'default' && household.members.length > 1,
+            self: user.id,
         }),
-        [view, setView, household.members.length],
+        [view, setView, household.members.length, user.id],
     );
 
     return <PersonFilterContext.Provider value={value}>{children}</PersonFilterContext.Provider>;
 }
 
 /**
- * Whether to mark tasks and events with whose they are. Only the Both view
- * mixes two people's things; in the others it is already clear. (True
- * outside the provider, so a row drawn on its own shows what it is given.)
+ * The person to mark a task with, given who it is assigned to: only someone
+ * else, and only in the Default and Both views, which mix two people's tasks.
+ * In one person's view it is already clear. (Outside the provider, a row drawn
+ * on its own shows what it is given.)
  */
+export function useTaskOwner(assignee: Member | undefined): Member | undefined {
+    const filter = useContext(PersonFilterContext);
+
+    return filter === null || (filter.person === null && assignee?.id !== filter.self)
+        ? assignee
+        : undefined;
+}
+
+/** Whether to mark calendar events with whose they are: in the Both view only. */
 export function useShowsOwners(): boolean {
     const filter = useContext(PersonFilterContext);
 

@@ -238,9 +238,13 @@ describe('the person filter', () => {
         );
     });
 
-    it('marks tasks and events with whose they are in the Both view only', async () => {
+    it('marks the other person’s tasks in Default and Both, never your own, and events in Both', async () => {
         mockApi({
-            ...signedIn([makeItem({ id: 7, title: 'Morning run', assignee_user_id: 1 })]),
+            ...signedIn([
+                makeItem({ id: 7, title: 'Clean the car', category_id: 3, assignee_user_id: 1 }),
+                makeItem({ id: 8, title: 'Clean the car', category_id: 3, assignee_user_id: 2 }),
+                makeItem({ id: 9, title: 'Book flights', category_id: 3, assignee_user_id: null }),
+            ]),
             'GET /api/events': {
                 body: [
                     {
@@ -266,27 +270,27 @@ describe('the person filter', () => {
         });
 
         renderApp('/day/2027-01-04');
-        const health = within(await region('Personal'));
+        const box = within(await region('Other'));
         const events = within(await region('Events'));
 
-        // Default: no initials.
-        await health.findByRole('checkbox', { name: 'Morning run' });
-        expect(health.queryByText('Assigned to Dustin')).not.toBeInTheDocument();
+        // Default: one tag, on the task that is Elizabeth's.
+        expect(await box.findByText('Assigned to Elizabeth')).toBeInTheDocument();
+        expect(box.getAllByText(/^Assigned to/)).toHaveLength(1);
         expect(await events.findByRole('button', { name: 'Dentist, All day' })).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Both' }));
 
-        expect(await health.findByText('Assigned to Dustin')).toBeInTheDocument();
         expect(
             await events.findByRole('button', { name: 'Dentist, All day, Elizabeth' }),
         ).toBeInTheDocument();
 
-        // One person's view: it is all theirs, so no initials again.
-        await userEvent.click(screen.getByRole('button', { name: 'Dustin' }));
+        expect(await box.findByText('Assigned to Elizabeth')).toBeInTheDocument();
+        expect(box.getAllByText(/^Assigned to/)).toHaveLength(1);
 
-        await waitFor(() =>
-            expect(health.queryByText('Assigned to Dustin')).not.toBeInTheDocument(),
-        );
+        // One person's view: it is all theirs, so no tags.
+        await userEvent.click(screen.getByRole('button', { name: 'Elizabeth' }));
+
+        await waitFor(() => expect(box.queryByText(/^Assigned to/)).not.toBeInTheDocument());
     });
 
     it('narrows the rewards to one person’s and the ones for both', async () => {
