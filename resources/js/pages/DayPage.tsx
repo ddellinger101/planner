@@ -149,8 +149,8 @@ export default function DayPage({ period }: { period: Period }) {
                         </div>
 
                         <div className="day-timeline">
+                            {/* Events only: the tasks are in their boxes already. */}
                             <Timeline
-                                items={all}
                                 date={date}
                                 events={dayEvents.flatMap((event) => {
                                     const minutes = eventMinutes(event, date, user.timezone);
@@ -165,8 +165,6 @@ export default function DayPage({ period }: { period: Period }) {
                                 startHour={user.day_start_hour}
                                 endHour={user.day_end_hour}
                                 nowMinutes={nowMinutes}
-                                onChange={change}
-                                onEdit={editItem}
                             />
                         </div>
 

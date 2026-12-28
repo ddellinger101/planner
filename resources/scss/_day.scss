@@ -366,6 +366,11 @@
     }
 }
 
+// Straight under the heading, the first hour's label needs room above its line.
+.timeline-heading + .timeline-hours {
+    margin-top: 1.1rem;
+}
+
 .timeline-hours {
     position: relative;
     // Room on the left for the hour labels.

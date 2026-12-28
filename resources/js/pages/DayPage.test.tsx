@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { todayPeriod } from '@/lib/period';
@@ -171,83 +171,25 @@ describe('weight', () => {
 });
 
 describe('schedule', () => {
-    it('lists untimed tasks under Anytime and timed tasks on the hours', async () => {
+    it('leaves tasks to their boxes and shows only events', async () => {
         mockApi(
             signedIn([
                 makeItem({ id: 1, title: 'Stretch' }),
-                makeItem({ id: 2, title: 'Dentist', due_time: '15:30', duration_minutes: 60 }),
+                makeItem({ id: 2, title: 'Early flight', due_time: '04:15' }),
             ]),
         );
 
         renderApp('/day/2027-01-04');
+        const box = within(await region('Personal'));
+        expect(await box.findByRole('checkbox', { name: 'Stretch' })).toBeInTheDocument();
+        expect(box.getByText('4:15 AM')).toBeInTheDocument();
+
         const schedule = within(await region('Schedule'));
-
-        expect(await schedule.findByRole('checkbox', { name: 'Stretch' })).toBeInTheDocument();
-        const timed = within(schedule.getByRole('list', { name: 'Timed tasks and events' }));
-        expect(timed.getByRole('checkbox', { name: 'Dentist' })).toBeInTheDocument();
-        expect(timed.getByText('3:30 PM')).toBeInTheDocument();
-        expect(timed.queryByRole('checkbox', { name: 'Stretch' })).not.toBeInTheDocument();
-        // 6 AM to 11 PM by default.
+        expect(schedule.queryByRole('checkbox')).not.toBeInTheDocument();
+        expect(schedule.queryByText('Anytime')).not.toBeInTheDocument();
+        // 6 AM to 11 PM by default, and not stretched for a task that isn't drawn.
         expect(schedule.getByText('6 AM')).toBeInTheDocument();
-        expect(schedule.getByText('10 PM')).toBeInTheDocument();
-        expect(schedule.queryByText('5 AM')).not.toBeInTheDocument();
-    });
-
-    it('widens the day for a task outside the usual hours', async () => {
-        mockApi(signedIn([makeItem({ id: 2, title: 'Early flight', due_time: '04:15' })]));
-
-        renderApp('/day/2027-01-04');
-
-        expect(await within(await region('Schedule')).findByText('4 AM')).toBeInTheDocument();
-    });
-
-    it('gives a task a time when it is dropped on an hour, and clears it on Anytime', async () => {
-        let item = makeItem({ id: 9, title: 'Stretch' });
-        const { calls } = mockApi({
-            ...signedIn(),
-            'GET /api/items': () => ({ body: [item] }),
-            'PATCH /api/items/9': ({ body }) => {
-                item = { ...item, ...(body as object) };
-                return { body: item };
-            },
-        });
-
-        renderApp('/day/2027-01-04');
-        const schedule = await region('Schedule');
-        await within(schedule).findByRole('checkbox', { name: 'Stretch' });
-
-        const hours = schedule.querySelector('.timeline-hours')!;
-        const dataTransfer = {
-            types: ['application/x-planner-item'],
-            getData: () => '9',
-            dropEffect: 'none',
-        };
-
-        // jsdom has no layout, so the hours start at y=0: 104px is two hours past 6 AM.
-        const drop = createEvent.drop(hours, { dataTransfer });
-        Object.defineProperty(drop, 'clientY', { value: 104 });
-        fireEvent(hours, drop);
-        await waitFor(() =>
-            expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({
-                due_time: '08:00',
-            }),
-        );
-
-        await waitFor(() =>
-            expect(
-                within(
-                    within(schedule).getByRole('list', { name: 'Timed tasks and events' }),
-                ).getByText('8:00 AM'),
-            ).toBeInTheDocument(),
-        );
-
-        fireEvent.drop(schedule.querySelector('.timeline-anytime')!, { dataTransfer });
-        await waitFor(() =>
-            expect(calls.filter((call) => call.method === 'PATCH').at(-1)?.body).toEqual({
-                due_time: null,
-                duration_minutes: null,
-            }),
-        );
+        expect(schedule.queryByText('4 AM')).not.toBeInTheDocument();
     });
 });
 

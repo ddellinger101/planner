@@ -279,7 +279,9 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   position; use the scroller. The frame's height is `100%` handed down from `<html>`, not a
   viewport unit: `dvh`/`lvh` count the status bar in an iOS Home Screen app and push the
   bottom bar partly off screen.
-- On the Day view's Schedule, events lasting the whole day (all-day, or midnight to midnight)
+- The Day view's Schedule shows events only; its tasks are in their boxes. The Organize step of
+  planning a day passes `Timeline` the tasks too, to drag them onto a time.
+- On the Schedule, events lasting the whole day (all-day, or midnight to midnight)
   sit in a strip above the hours. Timed blocks each run the full width; one starting during
   another is laid over it and stepped in, and only blocks starting within half an hour of
   each other share the width (`layOut` in `Timeline.tsx`; the stylesheet does the arithmetic
