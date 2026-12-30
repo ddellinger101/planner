@@ -40,6 +40,9 @@ export type ReportSettings = {
     /** Days a week every routine should get done. */
     full_days_target: number;
     workouts_target: number;
+    /** The most pull-ups to reach in one set, and the day to reach it by. */
+    pull_ups_target: number;
+    pull_ups_by: string;
 };
 
 const range = (from: string | null, to: string) => `${from ? `from=${from}&` : ''}to=${to}`;

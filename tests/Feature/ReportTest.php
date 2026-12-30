@@ -24,7 +24,12 @@ it('reports habits with the days they were done', function () {
 });
 
 it('remembers report targets', function () {
-    $this->getJson('/api/reports/settings')->assertExactJson(['full_days_target' => 3, 'workouts_target' => 4]);
+    $this->getJson('/api/reports/settings')->assertExactJson([
+        'full_days_target' => 3,
+        'workouts_target' => 4,
+        'pull_ups_target' => 20,
+        'pull_ups_by' => '2027-12-31',
+    ]);
     $this->patchJson('/api/reports/settings', ['full_days_target' => 5])->assertOk();
     $this->getJson('/api/reports/settings')->assertJsonPath('full_days_target', 5)->assertJsonPath('workouts_target', 4);
     $this->patchJson('/api/reports/settings', ['full_days_target' => 8])->assertUnprocessable();

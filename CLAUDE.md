@@ -37,7 +37,7 @@ What each view carries over from the book:
 
 Beyond the book: checkboxes everywhere, optional times on tasks, recurring and starred tasks,
 morning/evening routines and a habit tracker, period rollover review,
-a weekly planning flow, weight tracking, rewards, a Brain Dump page, push notifications, two-way
+a weekly planning flow, weight tracking, pull-ups, rewards, a Brain Dump page, push notifications, two-way
 Google Tasks and Google Calendar sync, and meals read from Chef (https://chef.dustindellinger.com)
 through its "Menu" Google Calendar. The planner never writes meals.
 
@@ -208,7 +208,10 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   so a dated goal stays on its period's page and never shows up as a day task.
 - The Wedding page (`/wedding`, in the nav after Brain Dump) is shared by both people;
   `lib/wedding.ts` does its arithmetic. `/reports/wedding`, where it started, redirects there.
-- Reports (`/reports`, tabs Routines, Workouts and Weight) are personal. The server returns the raw
+- Pull-ups (`pull_up_entries`) hold the most done in one set each day, not a day's total: one number
+  per person and day, entered at the top of the Workout page. The goal (20 by 2027-12-31 unless
+  changed) is in `users.report_settings`, and the best set ever is what counts toward it.
+- Reports (`/reports`, tabs Routines, Workouts, Pull-ups and Weight) are personal. The server returns the raw
   record (`ReportController`) and `resources/js/lib/reports.ts` does the arithmetic. A **full day**
   has every habit's circle checked, including habits with a weekly target; routine tasks don't
   count. One habit's completion can pass 100%; in a group, extra on one never offsets another.
