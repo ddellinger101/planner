@@ -93,6 +93,7 @@ Bothresources/scss/` holds the styles: `_tokens.scss` (colors, fonts, dark mode)
   category use `highlight-heading`. The hand-lettered display font is for titles only.
 - Every category icon renders through `CategoryIcon`; checkable rows through `TaskRow`.
 - Bootstrap supplies the grid, reset and utilities only. Don't use its components.
+- A sheet that can grow long puts its buttons in `.sheet-actions`, which stays in sight at its bottom.
 - Check new screens at 375, 768, 1280 and 1920 px wide, in light and dark mode.
 Bothroutes/web.php` serves `/health` and Google sign-in under `/auth`, and falls through to the
   SPA for every other path. `routes/api.php` is the JSON API, all behind `auth:sanctum`.
