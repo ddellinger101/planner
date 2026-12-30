@@ -1,3 +1,4 @@
+import type { PullUpEntry } from '@/api/pullUps';
 import type { ReportWorkout, RoutineReport } from '@/api/reports';
 import type { WeightEntry } from '@/api/weight';
 import { nextPeriod, periodFromDate, type Period } from '@/lib/period';
@@ -505,4 +506,18 @@ export function changes(points: Point[]): Point[] {
 
         return { ...point, value };
     });
+}
+
+// Pull-ups ---------------------------------------------------------------------
+
+/** The best set in each day, week or month; null where none was logged. */
+export function bestPullUps(
+    entries: PullUpEntry[],
+    grain: Grain,
+    from: string,
+    to: string,
+): Point[] {
+    return grouped(entries, from, to, grain).map(([bucket, rows]) =>
+        toPoint(bucket, rows.length === 0 ? null : Math.max(...rows.map((row) => row.reps))),
+    );
 }

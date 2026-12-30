@@ -16,15 +16,15 @@ plan with, fun to use, and connected to Google Tasks and Google Calendar.
 
 Every page is organized into the same categories:
 
-| Category   | Notes                                                                  |
-| ---------- | ---------------------------------------------------------------------- |
+| Category   | Notes                                                                    |
+| ---------- | ------------------------------------------------------------------------ |
 | Personal   | Each person's own. Slug `health`, its first name. Holds the weight goal. |
-| Finances   |                                                                        |
-| Home       | Many tasks belong to morning/evening routines.                         |
-| Family     |                                                                        |
-| Only 4 You | Dustin's music project. Has its own custom icon.                       |
-| Wedding    | Slug `wedding`. Everything in it is for both people. Can be turned off. |
-| Other      | Slug `other`. What fits nowhere else. Can be turned off.                |
+| Finances   |                                                                          |
+| Home       | Many tasks belong to morning/evening routines.                           |
+| Family     |                                                                          |
+| Only 4 You | Dustin's music project. Has its own custom icon.                         |
+| Wedding    | Slug `wedding`. Everything in it is for both people. Can be turned off.  |
+| Other      | Slug `other`. What fits nowhere else. Can be turned off.                 |
 
 What each view carries over from the book:
 
@@ -37,7 +37,7 @@ What each view carries over from the book:
 
 Beyond the book: checkboxes everywhere, optional times on tasks, recurring and starred tasks,
 morning/evening routines and a habit tracker, period rollover review,
-a weekly planning flow, weight tracking, rewards, a Brain Dump page, push notifications, two-way
+a weekly planning flow, weight tracking, pull-ups, rewards, a Brain Dump page, push notifications, two-way
 Google Tasks and Google Calendar sync, and meals read from Chef (https://chef.dustindellinger.com)
 through its "Menu" Google Calendar. The planner never writes meals.
 
@@ -73,15 +73,15 @@ npm run build
 
 ## Layout
 
-Bothresources/js/main.tsx` is the Vite entry; `App.tsx` is the root component. Don't add a file
+Bothresources/js/main.tsx`is the Vite entry;`App.tsx` is the root component. Don't add a file
   whose name differs from another only by case: the repo is developed on Windows.
 Bothresources/js/components/AppShell.tsx` is the frame around every signed-in page: the left
-  rail (tablet and up), the bottom bar (phones) and the quick-add button. Pages live in
-  `resources/js/pages/`; the Day, Week, Month, Quarter and Year views share `PeriodPage.tsx`.
+rail (tablet and up), the bottom bar (phones) and the quick-add button. Pages live in
+`resources/js/pages/`; the Day, Week, Month, Quarter and Year views share `PeriodPage.tsx`.
 Bothresources/js/api/` holds the fetch client and the TanStack Query hooks. Item changes are
   optimistic: the cache updates first and rolls back if the request fails.
 Bothresources/scss/` holds the styles: `_tokens.scss` (colors, fonts, dark mode), `_shell.scss`
-  (navigation and page frame) and `_components.scss`.
+(navigation and page frame) and `_components.scss`.
 
 ## Design system
 
@@ -95,11 +95,11 @@ Bothresources/scss/` holds the styles: `_tokens.scss` (colors, fonts, dark mode)
 - Bootstrap supplies the grid, reset and utilities only. Don't use its components.
 - A sheet that can grow long puts its buttons in `.sheet-actions`, which stays in sight at its bottom.
 - Check new screens at 375, 768, 1280 and 1920 px wide, in light and dark mode.
-Bothroutes/web.php` serves `/health` and Google sign-in under `/auth`, and falls through to the
-  SPA for every other path. `routes/api.php` is the JSON API, all behind `auth:sanctum`.
+  Bothroutes/web.php`serves`/health`and Google sign-in under`/auth`, and falls through to the
+SPA for every other path. `routes/api.php`is the JSON API, all behind`auth:sanctum`.
 Bothapp/Support/Period.php` and `resources/js/lib/period.ts` are twins. Their tests share the
   same cases; change both together.
-Bothdocs/` holds the plan, deployment notes, Google API notes and inspiration images.
+  Bothdocs/` holds the plan, deployment notes, Google API notes and inspiration images.
 
 ### Themes
 
@@ -208,7 +208,10 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   so a dated goal stays on its period's page and never shows up as a day task.
 - The Wedding page (`/wedding`, in the nav after Brain Dump) is shared by both people;
   `lib/wedding.ts` does its arithmetic. `/reports/wedding`, where it started, redirects there.
-- Reports (`/reports`, tabs Routines, Workouts and Weight) are personal. The server returns the raw
+- Pull-ups (`pull_up_entries`) hold the most done in one set each day, not a day's total: one number
+  per person and day, entered at the top of the Workout page. The goal (20 by 2027-12-31 unless
+  changed) is in `users.report_settings`, and the best set ever is what counts toward it.
+- Reports (`/reports`, tabs Routines, Workouts, Pull-ups and Weight) are personal. The server returns the raw
   record (`ReportController`) and `resources/js/lib/reports.ts` does the arithmetic. A **full day**
   has every habit's circle checked, including habits with a weekly target; routine tasks don't
   count. One habit's completion can pass 100%; in a group, extra on one never offsets another.

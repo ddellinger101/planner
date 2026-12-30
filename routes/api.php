@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\JournalController;
 use App\Http\Controllers\Api\MealController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PullUpController;
 use App\Http\Controllers\Api\ReminderController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReviewController;
@@ -72,6 +73,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/weight/{entry}', [WeightController::class, 'destroy'])->whereNumber('entry');
     Route::get('/weight/goals', [WeightController::class, 'goals']);
     Route::put('/weight/goals/{periodKey}', [WeightController::class, 'updateGoal']);
+
+    Route::get('/pull-ups', [PullUpController::class, 'index']);
+    Route::post('/pull-ups', [PullUpController::class, 'store']);
+    Route::delete('/pull-ups/{entry}', [PullUpController::class, 'destroy'])->whereNumber('entry');
 
     Route::get('/habits/stats', [HabitController::class, 'stats']);
     Route::post('/habits/reorder', [HabitController::class, 'reorder']);

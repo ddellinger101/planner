@@ -11,6 +11,7 @@ import {
 import EmptyState from '@/components/EmptyState';
 import { WorkoutMedallion } from '@/components/Medallion';
 import PageHeader from '@/components/PageHeader';
+import PullUpCard from '@/components/workout/PullUpCard';
 import RoutineSheet from '@/components/workout/RoutineSheet';
 import StartSheet from '@/components/workout/StartSheet';
 import { formatDay, weekdayOf, WEEKDAYS } from '@/lib/reports';
@@ -42,6 +43,8 @@ export default function WorkoutPage() {
         <>
             <PageHeader showPersonFilter={false}>Workout</PageHeader>
             <main className="container-fluid page-body">
+                <PullUpCard today={today} />
+
                 {active && (
                     <section className="planner-card workout-active" aria-label="Workout under way">
                         <span>

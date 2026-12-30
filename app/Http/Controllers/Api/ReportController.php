@@ -19,7 +19,13 @@ use Illuminate\Http\Request;
  */
 class ReportController extends Controller
 {
-    private const SETTINGS = ['full_days_target' => 3, 'workouts_target' => 4];
+    private const SETTINGS = [
+        'full_days_target' => 3,
+        'workouts_target' => 4,
+        // The most pull-ups to reach in one set, and the day to reach it by.
+        'pull_ups_target' => 20,
+        'pull_ups_by' => '2027-12-31',
+    ];
 
     /** Every habit with the days it was done. */
     public function routines(Request $request): JsonResponse
@@ -124,6 +130,8 @@ class ReportController extends Controller
         $changes = $request->validate([
             'full_days_target' => ['integer', 'between:1,7'],
             'workouts_target' => ['integer', 'between:1,14'],
+            'pull_ups_target' => ['integer', 'between:1,200'],
+            'pull_ups_by' => ['date_format:Y-m-d'],
         ]);
         $user = $request->user();
         $user->report_settings = [...($user->report_settings ?? []), ...$changes];

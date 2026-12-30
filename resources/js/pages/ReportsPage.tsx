@@ -3,11 +3,13 @@ import { Link, Navigate, useParams } from 'react-router';
 import PageHeader from '@/components/PageHeader';
 import RoutineReports from '@/components/reports/RoutineReports';
 import WorkoutReports from '@/components/reports/WorkoutReports';
+import PullUpReports from '@/components/reports/PullUpReports';
 import WeightReports from '@/components/reports/WeightReports';
 
 const TABS = [
     { key: 'routines', label: 'Routines', Report: RoutineReports },
     { key: 'workouts', label: 'Workouts', Report: WorkoutReports },
+    { key: 'pull-ups', label: 'Pull-ups', Report: PullUpReports },
     { key: 'weight', label: 'Weight', Report: WeightReports },
 ];
 
