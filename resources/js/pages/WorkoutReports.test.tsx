@@ -179,6 +179,40 @@ describe('workouts', () => {
         expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(0);
     });
 
+    it('saves a routine straight from the list of exercises', async () => {
+        const { calls } = mockApi(
+            api({
+                'GET /api/exercises': { body: { total: 2, exercises: [bench, fly] } },
+                'PUT /api/workout-routines/5': { body: push },
+            }),
+        );
+
+        renderApp('/workout');
+        await userEvent.click(await screen.findByRole('button', { name: 'Edit Push' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Add exercises' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Add Cable Fly' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Save routine' }));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(calls.find((call) => call.method === 'PUT')!.body).toMatchObject({
+            slots: [{ exercise_id: 1 }, { exercise_id: 2 }],
+        });
+    });
+
+    it('goes back to the routine when the list of exercises is closed', async () => {
+        mockApi(api({ 'GET /api/exercises': { body: { total: 2, exercises: [bench, fly] } } }));
+
+        renderApp('/workout');
+        await userEvent.click(await screen.findByRole('button', { name: 'New routine' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Add exercises' }));
+        expect(screen.getByRole('button', { name: 'Save routine' })).toBeDisabled();
+        await userEvent.click(await screen.findByRole('button', { name: 'Add Cable Fly' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+        const sheet = screen.getByRole('dialog', { name: 'New routine' });
+        expect(within(sheet).getByText('Cable Fly')).toBeInTheDocument();
+    });
+
     it('builds a routine from the exercise database', async () => {
         const { calls } = mockApi(
             api({
@@ -195,7 +229,7 @@ describe('workouts', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Wednesday' }));
         await userEvent.click(screen.getByRole('button', { name: 'Add exercises' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Add Cable Fly' }));
-        await userEvent.click(screen.getByRole('button', { name: /Back to Legs/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Back to routine (1)' }));
         await userEvent.click(screen.getByRole('button', { name: 'Save routine' }));
 
         await waitFor(() =>

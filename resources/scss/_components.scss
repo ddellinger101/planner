@@ -562,6 +562,23 @@
     }
 }
 
+// A sheet's buttons, kept in sight at its bottom edge while a long sheet scrolls.
+.sheet-actions {
+    position: sticky;
+    bottom: calc(-1.1rem - env(safe-area-inset-bottom));
+    z-index: 1;
+    padding: 0.8rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
+    margin: 1rem -1.1rem calc(-1.1rem - env(safe-area-inset-bottom));
+    background: var(--card);
+    border-top: 1px solid var(--line-soft);
+
+    @include media-breakpoint-up(md) {
+        bottom: -1.1rem;
+        padding-bottom: 1.1rem;
+        margin-bottom: -1.1rem;
+    }
+}
+
 .field-label {
     display: block;
     margin-bottom: 0.3rem;

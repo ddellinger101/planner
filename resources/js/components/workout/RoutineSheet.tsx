@@ -69,22 +69,64 @@ export default function RoutineSheet({
         }
     };
 
+    const saveButton = (
+        <button
+            type="button"
+            className="button-ink"
+            disabled={!name.trim() || slots.length === 0 || save.isPending}
+            onClick={() => {
+                setFailed(false);
+                save.mutate(
+                    {
+                        id: routine?.id,
+                        name: name.trim(),
+                        type,
+                        weekdays,
+                        slots: slots.map((slot) => ({
+                            exercise_id: slot.exercise.id,
+                            // Enter can be pressed before a field is left and tidied.
+                            sets: Math.round(within(String(slot.sets), 1, 20)),
+                            reps: Math.round(within(String(slot.reps), 1, 3600)),
+                            measure: slot.measure,
+                            increment: within(String(slot.increment), 0.5, 100),
+                        })),
+                    },
+                    { onSuccess: onClose },
+                );
+            }}
+        >
+            Save routine
+        </button>
+    );
+    const problem = (save.isError || remove.isError || failed) && (
+        <p className="small" role="alert" style={{ color: 'var(--danger)' }}>
+            {failed
+                ? 'The exercises didn’t load. Please try again.'
+                : 'That didn’t save. Please try again.'}
+        </p>
+    );
+
     if (picking) {
+        const back = () => setPicking(false);
+
         return (
-            <Sheet title="Add exercises" onClose={onClose}>
-                <button
-                    type="button"
-                    className="button-plain is-small mb-2"
-                    onClick={() => setPicking(false)}
-                >
-                    <ArrowLeft aria-hidden="true" size={14} /> Back to{' '}
-                    {name.trim() || 'the routine'} ({slots.length})
-                </button>
+            // Closing the list goes back to the routine, so what was added isn't lost.
+            <Sheet title="Add exercises" onClose={back}>
                 <ExercisePicker
                     type={type}
                     taken={taken}
                     onPick={(exercise) => setSlots([...slots, draftOf(exercise)])}
                 />
+                <div className="sheet-actions">
+                    {problem}
+                    <div className="d-flex align-items-center justify-content-between gap-2">
+                        <button type="button" className="button-plain" onClick={back}>
+                            <ArrowLeft aria-hidden="true" size={16} /> Back to routine (
+                            {slots.length})
+                        </button>
+                        {saveButton}
+                    </div>
+                </div>
             </Sheet>
         );
     }
@@ -299,7 +341,10 @@ export default function RoutineSheet({
                 <button
                     type="button"
                     className="button-plain is-small"
-                    onClick={() => setPicking(true)}
+                    onClick={() => {
+                        setFailed(false);
+                        setPicking(true);
+                    }}
                 >
                     <Plus aria-hidden="true" size={14} /> Add exercises
                 </button>
@@ -319,80 +364,51 @@ export default function RoutineSheet({
                 )}
             </div>
 
-            {(save.isError || remove.isError || failed) && (
-                <p className="small" role="alert" style={{ color: 'var(--danger)' }}>
-                    {failed
-                        ? 'The exercises didn’t load. Please try again.'
-                        : 'That didn’t save. Please try again.'}
-                </p>
-            )}
-
-            {confirming && routine ? (
-                <div role="group" aria-label="Delete this routine?">
-                    <p className="mb-2">
-                        Delete <strong>{routine.name}</strong>? Workouts you did with it are kept.
-                    </p>
-                    <div className="d-flex gap-2 justify-content-end">
-                        <button
-                            type="button"
-                            className="button-plain"
-                            onClick={() => setConfirming(false)}
-                        >
-                            Keep it
-                        </button>
-                        <button
-                            type="button"
-                            className="button-ink is-danger"
-                            disabled={remove.isPending}
-                            onClick={() => remove.mutate(routine.id, { onSuccess: onClose })}
-                        >
-                            Delete routine
-                        </button>
+            <div className="sheet-actions">
+                {problem}
+                {confirming && routine ? (
+                    <div role="group" aria-label="Delete this routine?">
+                        <p className="mb-2">
+                            Delete <strong>{routine.name}</strong>? Workouts you did with it are
+                            kept.
+                        </p>
+                        <div className="d-flex gap-2 justify-content-end">
+                            <button
+                                type="button"
+                                className="button-plain"
+                                onClick={() => setConfirming(false)}
+                            >
+                                Keep it
+                            </button>
+                            <button
+                                type="button"
+                                className="button-ink is-danger"
+                                disabled={remove.isPending}
+                                onClick={() => remove.mutate(routine.id, { onSuccess: onClose })}
+                            >
+                                Delete routine
+                            </button>
+                        </div>
                     </div>
-                </div>
-            ) : (
-                <div className="d-flex align-items-center gap-2">
-                    {routine && (
-                        <button
-                            type="button"
-                            className="icon-button task-delete-always"
-                            aria-label="Delete this routine"
-                            onClick={() => setConfirming(true)}
-                        >
-                            <Trash2 aria-hidden="true" size={20} />
+                ) : (
+                    <div className="d-flex align-items-center gap-2">
+                        {routine && (
+                            <button
+                                type="button"
+                                className="icon-button task-delete-always"
+                                aria-label="Delete this routine"
+                                onClick={() => setConfirming(true)}
+                            >
+                                <Trash2 aria-hidden="true" size={20} />
+                            </button>
+                        )}
+                        <button type="button" className="button-plain ms-auto" onClick={onClose}>
+                            Cancel
                         </button>
-                    )}
-                    <button type="button" className="button-plain ms-auto" onClick={onClose}>
-                        Cancel
-                    </button>
-                    <button
-                        type="button"
-                        className="button-ink"
-                        disabled={!name.trim() || slots.length === 0 || save.isPending}
-                        onClick={() =>
-                            save.mutate(
-                                {
-                                    id: routine?.id,
-                                    name: name.trim(),
-                                    type,
-                                    weekdays,
-                                    slots: slots.map((slot) => ({
-                                        exercise_id: slot.exercise.id,
-                                        // Enter can be pressed before a field is left and tidied.
-                                        sets: Math.round(within(String(slot.sets), 1, 20)),
-                                        reps: Math.round(within(String(slot.reps), 1, 3600)),
-                                        measure: slot.measure,
-                                        increment: within(String(slot.increment), 0.5, 100),
-                                    })),
-                                },
-                                { onSuccess: onClose },
-                            )
-                        }
-                    >
-                        Save routine
-                    </button>
-                </div>
-            )}
+                        {saveButton}
+                    </div>
+                )}
+            </div>
         </Sheet>
     );
 }
