@@ -6,6 +6,8 @@ use App\Services\ExerciseCatalog;
 use App\Services\Push\ReminderPlanner;
 use App\Services\RecurrenceService;
 use App\Services\RewardEvaluator;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Minishlink\WebPush\VAPID;
@@ -53,6 +55,20 @@ Artisan::command('push:keys', function () {
     $this->comment('Add these to .env (with your own address), then redeploy or run `php artisan optimize`.');
     $this->comment('Changing the keys later signs every device out of notifications.');
 })->purpose('Generate VAPID keys for push notifications');
+
+// Asks the app for two pages from inside, for the deploy to run on the server.
+Artisan::command('app:check', function (Kernel $kernel) {
+    $failed = false;
+
+    foreach (['/health' => 200, '/api/me' => 401] as $path => $expected) {
+        $request = Request::create(config('app.url').$path, server: ['HTTP_ACCEPT' => 'application/json']);
+        $status = $kernel->handle($request)->getStatusCode();
+        $this->line("GET $path returned $status; expected $expected.");
+        $failed = $failed || $status !== $expected;
+    }
+
+    return $failed ? 1 : 0;
+})->purpose('Check that the app answers, without going through the web server');
 
 // There is no long-running queue worker on the server, so the scheduler
 // drains the queue every minute: a change made here reaches Google within

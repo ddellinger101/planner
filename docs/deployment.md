@@ -1,7 +1,9 @@
 # Deployment
 
 Pushing to `main` runs `.github/workflows/ci.yml`: test, build, rsync to Cloudways, migrate,
-cache, then a health check against https://plan.dustindellinger.com/health.
+cache, then a health check: `php8.3 artisan app:check` on the server, and the same two pages from
+outside at https://plan.dustindellinger.com. Cloudways' bot protection sometimes answers the outside
+check with a "being verified" page; that shows as a warning on the run and doesn't fail the deploy.
 
 ## One-time Cloudways setup
 

@@ -159,12 +159,29 @@ jobs:
 
       - name: Health check
         run: |
-          curl --fail --silent --show-error --retry 3 --retry-delay 5 https://plan.dustindellinger.com/health
+          # First on the server itself, where nothing stands in front of the app.
+          ssh "$SSH_USER@$SSH_HOST" "cd '$APP_PATH' && php8.3 artisan app:check"
+
+          # Then from outside. The host's bot protection sometimes answers this
+          # runner with a "being verified" page in place of the app. That says
+          # nothing about the deploy, so it is a warning; anything else wrong fails.
+          check() {
+            local path=$1 expected=$2 status
+            status=$(curl --silent --show-error --max-time 30 --retry 3 --retry-delay 5 \
+              --output response.txt --write-out '%{http_code}' \
+              -H 'Accept: application/json' "https://plan.dustindellinger.com$path") || true
+            if grep -q 'your request is being verified' response.txt 2> /dev/null; then
+              echo "::warning::The host's bot protection answered GET $path, so it was only checked on the server."
+            elif [ "$status" != "$expected" ]; then
+              echo "::error::GET $path returned $status; expected $expected."
+              exit 1
+            else
+              echo "GET $path returned $status."
+            fi
+            rm -f response.txt
+          }
 
           # /health doesn't touch auth, so also check that the API answers a
           # signed-out request with 401 and not a server error.
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Accept: application/json' https://plan.dustindellinger.com/api/me)
-          if [ "$status" != 401 ]; then
-            echo "::error::GET /api/me returned $status; expected 401."
-            exit 1
-          fi
+          check /health 200
+          check /api/me 401
