@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Models\PeriodReview;
 use App\Rules\PeriodKey;
+use App\Services\GoalRepeater;
 use App\Support\Period;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -74,7 +75,7 @@ class ReviewController extends Controller
      * points back at it. If the later period already has this goal, that one
      * takes its place instead of a copy.
      */
-    public function carry(Request $request, Item $item): JsonResponse
+    public function carry(Request $request, Item $item, GoalRepeater $repeater): JsonResponse
     {
         abort_if($item->scope === Scope::Day, 422, 'Day tasks are moved, not carried forward.');
         abort_if($item->status !== ItemStatus::Open, 409, 'Only an open item can be carried forward.');
@@ -89,12 +90,13 @@ class ReviewController extends Controller
 
         abort_if($target->start->lte($from->start), 422, 'An item can only be carried to a later period.');
 
-        $copy = DB::transaction(function () use ($item, $target, $request) {
+        $copy = DB::transaction(function () use ($item, $target, $request, $repeater) {
             $carried = [
                 'parent_item_id' => $item->currentParentId(),
                 'carried_from_item_id' => $item->id,
                 'starred' => $item->starred,
                 'times_carried' => $item->times_carried + 1,
+                'repeats_every' => $item->repeats_every,
             ];
 
             $existing = Item::sameGoalIn($target->key(), $item->title, $item->assignee_user_id);
@@ -107,6 +109,7 @@ class ReviewController extends Controller
             ]);
 
             $item->update(['status' => ItemStatus::Dropped]);
+            $repeater->lay($copy, $request->user());
 
             return $copy;
         });

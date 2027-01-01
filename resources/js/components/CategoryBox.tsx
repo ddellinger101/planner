@@ -19,6 +19,8 @@ type Props = {
     members: Member[];
     /** What one entry is called on this page: "task" or "goal". */
     noun: string;
+    /** Whether its goals can be dragged into a smaller period on the same page. */
+    draggable?: boolean;
     /** Extra content under the heading, such as the Personal box's weight goal. */
     children?: ReactNode;
     onAdd: (title: string) => void;
@@ -40,6 +42,7 @@ export default function CategoryBox({
     items,
     members,
     noun,
+    draggable,
     children,
     onAdd,
     onChange,
@@ -97,6 +100,7 @@ export default function CategoryBox({
                         <TaskRow
                             key={item.id}
                             item={item}
+                            draggable={draggable}
                             assignee={assigneeOf(item, members)}
                             onChange={(changes) => onChange(item, changes)}
                             onEdit={() => onEdit(item)}

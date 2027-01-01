@@ -763,6 +763,8 @@ describe('planning a month, quarter or year', () => {
             'April 2027',
             'May 2027',
             'June 2027',
+            'Every month',
+            'Every week',
         ]);
         unmount();
 
@@ -774,6 +776,8 @@ describe('planning a month, quarter or year', () => {
             'Quarter 2 (April – June 2027)',
             'Quarter 3 (July – September 2027)',
             'Quarter 4 (October – December 2027)',
+            'Every quarter',
+            'Every month',
         ]);
     });
 
@@ -829,7 +833,7 @@ describe('planning a month, quarter or year', () => {
         await goToStep('Done');
 
         const summary = (await screen.findByText('Goals')).closest('dl')!;
-        await waitFor(() => expect(summary).toHaveTextContent('Given a week1'));
+        await waitFor(() => expect(summary).toHaveTextContent('In its weeks1'));
         expect(summary).toHaveTextContent('Goals2');
         expect(screen.getByRole('link', { name: /Create a reward/ })).toHaveAttribute(
             'href',
@@ -1297,5 +1301,259 @@ describe('goals that can finish', () => {
                 calls.filter((call) => call.path.endsWith('/carry')).map((call) => call.path),
             ).toEqual(['/api/items/3/carry', '/api/items/4/carry']),
         );
+    });
+});
+
+describe('working a plan down, from year to quarter to month to week', () => {
+    const clean = makeItem({
+        id: 9,
+        title: 'Deep clean',
+        scope: 'quarter',
+        period_key: '2027-Q1',
+        due_date: null,
+        assignee_user_id: null,
+    });
+    const dump = {
+        'GET /api/brain-dump': {
+            body: {
+                items: [{ id: 5, bucket: 'must_do', title: 'Paint the porch', notes: null }],
+                assigned_this_week: 0,
+            },
+        },
+        'POST /api/brain-dump/5/assign': { status: 201, body: clean },
+    };
+    const atNewYear = () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2027-01-01T12:00:00-05:00'));
+    };
+    const drop = (region: HTMLElement, id: number) =>
+        fireEvent(
+            region,
+            createEvent.drop(region, {
+                dataTransfer: {
+                    types: ['application/x-planner-item'],
+                    getData: () => String(id),
+                },
+            }),
+        );
+
+    it.each([
+        ['/plan/2027', 'Which quarter?', 4, /^Quarter 3/, { period_key: '2027-Q3' }],
+        ['/plan/2027-Q2', 'Which month?', 3, 'May', { period_key: '2027-05' }],
+        ['/plan/2027-02', 'Which week?', 4, /^Week 6/, { period_key: '2027-W06' }],
+    ])(
+        '%s asks "%s" of a Brain Dump item, never a date',
+        async (path, label, count, name, sent) => {
+            atNewYear();
+            const { calls } = mockApi({ ...signedIn(), ...dump });
+
+            renderApp(path);
+            await userEvent.click(
+                await screen.findByRole('button', { name: 'Add Paint the porch to plan' }),
+            );
+            const sheet = within(screen.getByRole('dialog', { name: 'Add to plan' }));
+            const choices = within(sheet.getByRole('group', { name: label }));
+
+            expect(choices.getAllByRole('button')).toHaveLength(count);
+            expect(sheet.queryByLabelText('Or pick a date')).not.toBeInTheDocument();
+            expect(sheet.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument();
+            expect(sheet.queryByLabelText('Time (optional)')).not.toBeInTheDocument();
+
+            await userEvent.click(choices.getByRole('button', { name }));
+            await waitFor(() =>
+                expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject(sent),
+            );
+        },
+    );
+
+    it('can leave the quarter for later, or repeat it every month', async () => {
+        atNewYear();
+        const { calls } = mockApi({ ...signedIn(), ...dump });
+        const open = async () =>
+            userEvent.click(
+                await screen.findByRole('button', { name: 'Add Paint the porch to plan' }),
+            );
+        const last = () => calls.filter((call) => call.method === 'POST').at(-1)?.body;
+
+        renderApp('/plan/2027');
+        await open();
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Sometime in 2027, decide later' }),
+        );
+        await waitFor(() => expect(last()).toMatchObject({ period_key: '2027' }));
+        expect(last()).not.toHaveProperty('repeats_every');
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+        await open();
+        await userEvent.click(screen.getByRole('button', { name: 'Every month' }));
+        await waitFor(() =>
+            expect(last()).toMatchObject({ period_key: '2027', repeats_every: 'month' }),
+        );
+    });
+
+    it('still gives a day when a week is planned', async () => {
+        mockApi({ ...signedIn(), ...dump });
+
+        renderApp('/plan/2027-W01');
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Add Paint the porch to plan' }),
+        );
+        expect(screen.getByLabelText('Or pick a date')).toBeInTheDocument();
+    });
+
+    it.each([
+        ['the planning step', '/plan/2027'],
+        ['the Year view', '/year/2027'],
+    ])('moves a goal to another quarter in %s, by dragging or by menu', async (_where, path) => {
+        const { calls } = mockApi({
+            ...signedIn(),
+            ...itemsApi({
+                '2027-Q1': [clean],
+                '2027-Q4': [{ ...clean, id: 10, period_key: '2027-Q4' }],
+            }),
+            'PATCH /api/items/9': ({ body }) => ({ body: { ...clean, ...(body as object) } }),
+        });
+        const patches = () => calls.filter((call) => call.method === 'PATCH');
+
+        renderApp(path);
+        if (path.startsWith('/plan')) {
+            await goToStep('Place');
+        }
+
+        const first = await screen.findByRole('region', { name: 'Quarter 1' });
+        expect((await within(first).findByText('Deep clean')).closest('li')).toHaveAttribute(
+            'draggable',
+            'true',
+        );
+
+        // It is in Quarter 4 already, so it can't go there twice.
+        const menu = within(first).getByLabelText('Move Deep clean to another quarter');
+        expect(
+            within(menu).getByRole('option', { name: /Quarter 4.*already there/ }),
+        ).toBeDisabled();
+        drop(screen.getByRole('region', { name: 'Quarter 4' }), 9);
+        expect(patches()).toHaveLength(0);
+
+        drop(screen.getByRole('region', { name: 'Quarter 2' }), 9);
+        await waitFor(() => expect(patches().at(-1)?.body).toEqual({ period_key: '2027-Q2' }));
+
+        await userEvent.selectOptions(
+            await within(await screen.findByRole('region', { name: 'Quarter 1' })).findByLabelText(
+                'Move Deep clean to another quarter',
+            ),
+            '2027-Q3',
+        );
+        await waitFor(() => expect(patches().at(-1)?.body).toEqual({ period_key: '2027-Q3' }));
+    });
+
+    it('shows months on the Quarter view and weeks on the Month view to move between', async () => {
+        const inMonth = makeItem({ ...clean, id: 21, scope: 'month', period_key: '2027-01' });
+        const inWeek = makeItem({ ...clean, id: 22, scope: 'week', period_key: '2027-W05' });
+        mockApi({ ...signedIn(), ...itemsApi({ '2027-01': [inMonth], '2027-W05': [inWeek] }) });
+
+        const { unmount } = renderApp('/quarter/2027-Q1');
+        expect(
+            await screen.findByLabelText('Move Deep clean to another month'),
+        ).toBeInTheDocument();
+        unmount();
+
+        renderApp('/month/2027-02');
+        expect(await screen.findByLabelText('Move Deep clean to another week')).toBeInTheDocument();
+    });
+
+    it('drops a year’s goal onto a quarter on the Year view', async () => {
+        const goalForYear = makeItem({ ...clean, id: 30, scope: 'year', period_key: '2027' });
+        const { calls } = mockApi({
+            ...signedIn(),
+            ...itemsApi({ '2027': [goalForYear] }),
+            'POST /api/items': { status: 201, body: clean },
+        });
+
+        renderApp('/year/2027');
+        await screen.findByText('Deep clean');
+        drop(screen.getByRole('region', { name: 'Quarter 2' }), 30);
+
+        await waitFor(() =>
+            expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+                period_key: '2027-Q2',
+                parent_item_id: 30,
+            }),
+        );
+    });
+
+    it('repeats a goal every month, shows how it is going, and stops', async () => {
+        const club = makeItem({
+            ...clean,
+            id: 40,
+            title: 'Book club',
+            scope: 'year',
+            period_key: '2027',
+            repeats_every: 'month',
+            copies_total: 12,
+            copies_done: 1,
+        });
+        const { calls } = mockApi({
+            ...signedIn(),
+            ...itemsApi({ '2027': [club] }),
+            'PATCH /api/items/40': { body: club },
+        });
+
+        const { unmount } = renderApp('/year/2027');
+        expect(await screen.findByText('Every month · 1 of 12')).toBeInTheDocument();
+        expect(
+            within(screen.getByRole('region', { name: 'Quarter 3' })).getByText(
+                'Every month: Book club',
+            ),
+        ).toBeInTheDocument();
+        unmount();
+
+        const quarter = renderApp('/plan/2027-Q1');
+        await goToStep('Pull');
+        // Its months have it already, so there is nothing to add to the quarter.
+        expect(await screen.findByText('Every month')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Add to Quarter 1' })).not.toBeInTheDocument();
+        quarter.unmount();
+
+        renderApp('/plan/2027');
+        await goToStep('Place');
+        const menu = await screen.findByLabelText('Quarter for Book club');
+        await userEvent.selectOptions(menu, 'Every quarter');
+        await waitFor(() =>
+            expect(calls.filter((call) => call.method === 'PATCH').at(-1)?.body).toEqual({
+                repeats_every: 'quarter',
+            }),
+        );
+        await userEvent.selectOptions(menu, 'Stop repeating');
+        await waitFor(() =>
+            expect(calls.filter((call) => call.method === 'PATCH').at(-1)?.body).toEqual({
+                repeats_every: null,
+            }),
+        );
+    });
+
+    it('starts fresh: puts what was planned back on the Brain Dump, except what is unchecked', async () => {
+        const { calls } = mockApi({
+            ...signedIn(),
+            'GET /api/brain-dump/planned': {
+                body: [makeItem({ id: 51, title: 'Paint the porch' }), clean],
+            },
+            'POST /api/brain-dump/take-back': { body: { returned: 1 } },
+        });
+
+        renderApp('/plan/2027');
+        await userEvent.click(await screen.findByRole('button', { name: 'Start fresh' }));
+        const sheet = within(screen.getByRole('dialog', { name: 'Start fresh' }));
+        expect(sheet.getByRole('button', { name: 'Move 2 back' })).toBeEnabled();
+
+        await userEvent.click(sheet.getByRole('checkbox', { name: /Deep clean/ }));
+        await userEvent.click(sheet.getByRole('button', { name: 'Move 1 back' }));
+
+        await waitFor(() =>
+            expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+                period_key: '2027',
+                item_ids: [51],
+            }),
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 });

@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type { Item } from './items';
+import type { RepeatsEvery } from '@/lib/repeats';
 
 export type BrainDumpBucket = 'must_do' | 'could_do' | 'buy' | 'contact';
 
@@ -98,6 +99,7 @@ export type PlanOptions = {
     due_time?: string | null;
     starred?: boolean;
     recurrence_rule?: string | null;
+    repeats_every?: RepeatsEvery | null;
 };
 
 /** "Add to Plan": the item becomes a planner item and leaves the board. */
@@ -107,11 +109,34 @@ export function useAssignBrainDump() {
     return useMutation({
         mutationFn: ({ id, ...options }: PlanOptions & { id: number }) =>
             api<Item>(`/api/brain-dump/${id}/assign`, { method: 'POST', body: options }),
-        onSuccess: () =>
-            Promise.all(
-                [KEY, ['items'], ['item-summary']].map((queryKey) =>
-                    queryClient.invalidateQueries({ queryKey }),
-                ),
-            ),
+        onSuccess: () => refreshPlan(queryClient),
+    });
+}
+
+/** The board and the plan both change when something goes from one to the other. */
+const refreshPlan = (queryClient: QueryClient) =>
+    Promise.all(
+        [KEY, ['items'], ['item-summary']].map((queryKey) =>
+            queryClient.invalidateQueries({ queryKey }),
+        ),
+    );
+
+/** What went from the board into a period and is still open there. */
+export function usePlannedFromDump(periodKey: string) {
+    return useQuery({
+        queryKey: [...KEY, 'planned', periodKey],
+        queryFn: () => api<Item[]>(`/api/brain-dump/planned?period_key=${periodKey}`),
+        staleTime: 0,
+    });
+}
+
+/** Put planned items back on the board. */
+export function useTakeBack() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (body: { period_key: string; item_ids: number[] }) =>
+            api<{ returned: number }>('/api/brain-dump/take-back', { method: 'POST', body }),
+        onSuccess: () => refreshPlan(queryClient),
     });
 }

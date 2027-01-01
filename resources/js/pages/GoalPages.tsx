@@ -9,6 +9,7 @@ import { usePendingReviews } from '@/api/review';
 import { fetchCategories } from '@/api/session';
 import GoalBoxes from '@/components/period/GoalBoxes';
 import ImportantDates from '@/components/period/ImportantDates';
+import PeriodBoard from '@/components/period/PeriodBoard';
 import MonthCalendar, { calendarDays } from '@/components/period/MonthCalendar';
 import { BestPart, CategoryProgress, CompletionBar } from '@/components/period/Summaries';
 import { RoutineGrid, WeekMeals } from '@/components/period/WeekExtras';
@@ -181,6 +182,9 @@ export function MonthPage({ period }: { period: Period }) {
             <SectionHeading>Monthly goals</SectionHeading>
             <GoalBoxes period={period} />
 
+            <SectionHeading>Week by week</SectionHeading>
+            <PeriodBoard period={period} goals={goals.data ?? []} person={person} />
+
             <SectionHeading>Calendar</SectionHeading>
             <div className="row g-3">
                 <div className="col-12 col-xl-8">
@@ -219,6 +223,7 @@ export function QuarterPage({ period }: { period: Period }) {
     const today = useToday();
     const categories = useCategories();
     const months = childPeriods(period);
+    const goals = useItems({ periodKey: period.key, person });
     const tasks = useItemsBetween(period.start, period.end, person);
     const dates = useImportantDates(period.start, period.end);
     const summary = useGoalSummary(
@@ -234,33 +239,27 @@ export function QuarterPage({ period }: { period: Period }) {
             <GoalBoxes period={period} />
 
             <SectionHeading>The three months</SectionHeading>
-            <div className="row g-3">
-                {months.map((month) => {
-                    const { title } = periodLabel(month);
-
-                    return (
-                        <div key={month.key} className="col-12 col-md-4">
-                            <section className="planner-card p-3 h-100" aria-label={title}>
-                                <h3 className="font-display h4 mb-2">
-                                    <Link to={`/month/${month.key}`}>{title}</Link>
-                                </h3>
-                                <CompletionBar
-                                    label="Monthly goals"
-                                    {...(summary.data?.[month.key] ?? { total: 0, done: 0 })}
-                                />
-                                <MonthCalendar
-                                    month={month}
-                                    items={tasks.data ?? []}
-                                    dates={dates.data ?? []}
-                                    categories={categories}
-                                    today={today}
-                                    compact
-                                />
-                            </section>
-                        </div>
-                    );
-                })}
-            </div>
+            <PeriodBoard
+                period={period}
+                goals={goals.data ?? []}
+                person={person}
+                above={(month) => (
+                    <CompletionBar
+                        label="Monthly goals"
+                        {...(summary.data?.[month.key] ?? { total: 0, done: 0 })}
+                    />
+                )}
+                below={(month) => (
+                    <MonthCalendar
+                        month={month}
+                        items={tasks.data ?? []}
+                        dates={dates.data ?? []}
+                        categories={categories}
+                        today={today}
+                        compact
+                    />
+                )}
+            />
         </>
     );
 }
@@ -268,6 +267,7 @@ export function QuarterPage({ period }: { period: Period }) {
 export function YearPage({ period }: { period: Period }) {
     const { person } = usePersonFilter();
     const quarters = childPeriods(period);
+    const goals = useItems({ periodKey: period.key, person });
     const summary = useGoalSummary(
         quarters.map((quarter) => quarter.key),
         person,
@@ -281,35 +281,26 @@ export function YearPage({ period }: { period: Period }) {
             <GoalBoxes period={period} />
 
             <SectionHeading>The four quarters</SectionHeading>
-            <div className="row g-3">
-                {quarters.map((quarter) => {
-                    const { title, subtitle } = periodLabel(quarter);
-
-                    return (
-                        <div key={quarter.key} className="col-12 col-sm-6 col-xl-3">
-                            <section className="planner-card p-3 h-100" aria-label={title}>
-                                <h3 className="font-display h4 mb-0">
-                                    <Link to={`/quarter/${quarter.key}`}>{title}</Link>
-                                </h3>
-                                <p className="text-soft small">{subtitle.replace(/ \d{4}$/, '')}</p>
-                                <CompletionBar
-                                    label="Quarter goals"
-                                    {...(summary.data?.[quarter.key] ?? { total: 0, done: 0 })}
-                                />
-                                <ul className="quarter-months">
-                                    {childPeriods(quarter).map((month) => (
-                                        <li key={month.key}>
-                                            <Link to={`/month/${month.key}`}>
-                                                {periodLabel(month).title}
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        </div>
-                    );
-                })}
-            </div>
+            <PeriodBoard
+                period={period}
+                goals={goals.data ?? []}
+                person={person}
+                above={(quarter) => (
+                    <CompletionBar
+                        label="Quarter goals"
+                        {...(summary.data?.[quarter.key] ?? { total: 0, done: 0 })}
+                    />
+                )}
+                below={(quarter) => (
+                    <ul className="quarter-months">
+                        {childPeriods(quarter).map((month) => (
+                            <li key={month.key}>
+                                <Link to={`/month/${month.key}`}>{periodLabel(month).title}</Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            />
 
             <SectionHeading>Weight this year</SectionHeading>
             <YearWeight year={period} />

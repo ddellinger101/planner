@@ -170,6 +170,13 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   Morning are for today only. A workout added there is a task with `workout_routine_id`, and
   finishing that workout checks it off. `reminders` holds one person's choice for one task or
   event; without one, a task follows Settings and an event has no reminder.
+- Plans work down one level at a time. While a year, quarter or month is planned, "Add to Plan" asks for a
+  quarter, month or week (`PlanSheet`'s `within`), never a date. `PeriodBoard` shows those smaller periods with
+  their goals, to drag or move between, in the Place step and on the Year, Quarter and Month views.
+- A goal can repeat (`items.repeats_every`: quarter, month or week; `GoalRepeater`). It stays in its own period and
+  each smaller period not yet over gets an ordinary goal with `parent_item_id` set to it. `RecurrenceService` is for day tasks only.
+- "Start fresh" (`StartFresh.tsx`, `/api/brain-dump/take-back`) puts open items that came from the Brain Dump
+  back in their boxes, deleting the planned item, its open copies and its Google task.
 - The planning flow (`PlanPage.tsx`, `/plan/<key>`) covers days, weeks, months, quarters and years;
   `stepsFor` lists each one's steps. Except for a day, planning is done ahead, so a period view's button opens the
   following period (`periodToPlan`). Its copy names periods ("Week 45") rather than saying "this

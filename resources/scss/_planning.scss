@@ -295,21 +295,84 @@ a.button-ink:hover {
 }
 
 .place-period-list {
-    display: grid;
-    gap: 0.35rem;
-    padding: 0;
-    margin: 0;
-    font-size: 0.9rem;
-    list-style: none;
+    // Keeps the rows' screen-reader text from widening the page.
+    position: relative;
+    margin: 0.4rem -0.5rem 0;
 
-    li {
-        display: flex;
-        gap: 0.5rem;
-        align-items: baseline;
+    .task-row {
+        cursor: grab;
+    }
+}
+
+// A goal that repeats more often than these periods come round.
+.place-period-further {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin: 0.4rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+
+    svg {
+        flex: none;
+    }
+}
+
+// An icon with the device's own menu laid over it.
+.move-menu {
+    position: relative;
+    flex: none;
+
+    &:focus-within {
+        outline: 2px solid var(--accent);
     }
 
-    .month-day-dot {
+    select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        cursor: pointer;
+        opacity: 0;
+    }
+
+    option {
+        color: var(--ink);
+        background: var(--card);
+    }
+}
+
+.start-fresh {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.start-fresh-list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+
+    label {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        min-height: 2.75rem;
+        cursor: pointer;
+    }
+
+    li + li {
+        border-top: 1px var(--rule-style) var(--line-soft);
+    }
+
+    input {
         flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
+        accent-color: var(--fill);
     }
 }
 

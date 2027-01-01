@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\BrainDumpBucket;
 use App\Enums\ItemSource;
+use App\Enums\ItemStatus;
 use App\Enums\Scope;
 use App\Http\Controllers\Controller;
 use App\Models\BrainDumpItem;
@@ -11,10 +12,12 @@ use App\Models\Category;
 use App\Models\GoogleTaskList;
 use App\Models\Item;
 use App\Rules\PeriodKey;
+use App\Services\GoalRepeater;
 use App\Services\Google\GoogleTasksService;
 use App\Services\RecurrenceService;
 use App\Support\Period;
 use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -24,7 +27,7 @@ use Throwable;
 
 class BrainDumpController extends Controller
 {
-    public function __construct(private RecurrenceService $recurrence) {}
+    public function __construct(private RecurrenceService $recurrence, private GoalRepeater $repeater) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -101,6 +104,7 @@ class BrainDumpController extends Controller
             'category_id' => ['integer', Rule::exists('categories', 'id')],
             'due_time' => ['nullable', 'date_format:H:i'],
             'starred' => ['boolean'],
+            'repeats_every' => ['nullable', Rule::in(['quarter', 'month', 'week'])],
             'recurrence_rule' => [
                 'nullable', 'string', 'max:255',
                 function (string $attribute, mixed $value, Closure $fail) {
@@ -113,6 +117,8 @@ class BrainDumpController extends Controller
 
         $period = Period::parse($data['period_key']);
         $isDay = $period->scope === Scope::Day;
+
+        GoalRepeater::validate($period->scope, $data['repeats_every'] ?? null);
 
         $item = DB::transaction(function () use ($request, $brainDumpItem, $data, $period, $isDay) {
             $item = Item::create([
@@ -128,6 +134,7 @@ class BrainDumpController extends Controller
                 'starred' => $data['starred'] ?? false,
                 // Only day tasks repeat.
                 'recurrence_rule' => $isDay ? ($data['recurrence_rule'] ?? null) : null,
+                'repeats_every' => $data['repeats_every'] ?? null,
                 // A task that came from Google keeps its link, so planning it
                 // here gives the Google task its date instead of making a second one.
                 'source' => $brainDumpItem->google_task_id ? ItemSource::GoogleTasks : ItemSource::BrainDump,
@@ -144,9 +151,92 @@ class BrainDumpController extends Controller
                 $this->recurrence->start($item, $request->user());
             }
 
+            $this->repeater->lay($item, $request->user());
+
             return $item;
         });
 
         return response()->json($item->refresh(), 201);
+    }
+
+    /** What went from the Brain Dump into a period and is still open there, wherever in it that is. */
+    public function planned(Request $request): JsonResponse
+    {
+        $data = $request->validate(['period_key' => ['required', new PeriodKey]]);
+
+        return response()->json($this->plannedIn(Period::parse($data['period_key']), $request));
+    }
+
+    /**
+     * Start fresh: take the chosen items out of the plan and put them back in
+     * the boxes they came from, as they are worded now. Open copies placed in
+     * smaller periods go with them; anything finished stays.
+     */
+    public function takeBack(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'period_key' => ['required', new PeriodKey],
+            'item_ids' => ['required', 'array', 'max:1000'],
+            'item_ids.*' => ['integer'],
+        ]);
+
+        $items = $this->plannedIn(Period::parse($data['period_key']), $request)
+            ->whereIn('id', $data['item_ids']);
+
+        DB::transaction(function () use ($items) {
+            foreach ($items as $item) {
+                BrainDumpItem::where('assigned_item_id', $item->id)->update([
+                    'title' => $item->title,
+                    'notes' => $item->notes,
+                    'category_id' => $item->category_id,
+                    'assigned_item_id' => null,
+                    'assigned_at' => null,
+                    // Its Google task goes when the item does; planning it again makes a new one.
+                    'google_task_id' => null,
+                    'google_task_list_id' => null,
+                    'google_etag' => null,
+                ]);
+
+                $this->deleteWithCopies($item);
+            }
+        });
+
+        return response()->json(['returned' => $items->count()]);
+    }
+
+    /** @return Collection<int, Item> */
+    private function plannedIn(Period $period, Request $request): Collection
+    {
+        $health = Category::where('slug', 'health')->value('id');
+
+        return Item::whereIn('id', BrainDumpItem::whereNotNull('assigned_item_id')->select('assigned_item_id'))
+            ->where('status', ItemStatus::Open)
+            ->whereNull('routine')
+            ->inShownCategories($request->user()->household)
+            // Someone else's Personal items are theirs to move.
+            ->where(fn ($q) => $q
+                ->where('category_id', '!=', $health)
+                ->orWhereNull('category_id')
+                ->orWhereNull('assignee_user_id')
+                ->orWhere('assignee_user_id', $request->user()->id))
+            ->orderBy('id')
+            ->get()
+            ->filter(function (Item $item) use ($period) {
+                $own = Period::parse($item->period_key);
+
+                // A week can straddle the edge of a month, quarter or year.
+                return $own->start <= $period->end() && $own->end() >= $period->start;
+            })
+            ->sortBy(fn (Item $item) => Period::parse($item->period_key)->start)
+            ->values();
+    }
+
+    private function deleteWithCopies(Item $item): void
+    {
+        $item->children()->where('status', ItemStatus::Open)->get()
+            ->each(fn (Item $copy) => $this->deleteWithCopies($copy));
+
+        // All of a repeating task's days still to do go, not just its first.
+        $this->recurrence->delete($item, 'all');
     }
 }

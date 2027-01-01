@@ -11,6 +11,7 @@ import { api } from './client';
 import type { Category } from './session';
 import { usePersonFilter } from '@/context/PersonFilterContext';
 import { isShared } from '@/lib/categories';
+import type { RepeatsEvery } from '@/lib/repeats';
 
 export type ItemStatus = 'open' | 'done' | 'dropped';
 export type Routine = 'morning' | 'evening';
@@ -34,6 +35,11 @@ export type Item = {
     routine: Routine | null;
     /** An iCalendar RRULE. Set on every occurrence of a repeating task. */
     recurrence_rule: string | null;
+    /** A goal to meet once in every quarter, month or week of its period. */
+    repeats_every?: RepeatsEvery | null;
+    /** How many smaller periods hold a copy of this goal, and how many of those are done. */
+    copies_total?: number;
+    copies_done?: number;
     /** The first occurrence of the series; null on that first occurrence itself. */
     recurrence_parent_id: number | null;
     /** The larger goal this was pulled from, if any. */
@@ -62,6 +68,7 @@ type Editable = Pick<
     | 'status'
     | 'routine'
     | 'recurrence_rule'
+    | 'repeats_every'
     | 'assignee_user_id'
     | 'sort'
 >;
@@ -111,12 +118,12 @@ export function useItems({ periodKey, person }: Filters) {
     return useQuery(periodItemsQuery(periodKey, person, ownHealth));
 }
 
-/** Both people's items across several periods, as one list. */
-export function useItemsIn(periods: Period[]) {
+/** Items across several periods, as one list: both people's, or one person's. */
+export function useItemsIn(periods: Period[], person: number | null = null) {
     const { ownHealth } = usePersonFilter();
 
     return useQueries({
-        queries: periods.map((period) => periodItemsQuery(period.key, null, ownHealth)),
+        queries: periods.map((period) => periodItemsQuery(period.key, person, ownHealth)),
     }).flatMap((result) => result.data ?? []);
 }
 

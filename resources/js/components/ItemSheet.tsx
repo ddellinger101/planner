@@ -20,6 +20,7 @@ import { useSession } from '@/context/SessionContext';
 import { fallbackCategory, isShared } from '@/lib/categories';
 import { parsePeriod, periodFromDate, todayPeriod, type Period } from '@/lib/period';
 import { periodName } from '@/lib/periodLabels';
+import { repeatChoices, repeatName, type RepeatsEvery } from '@/lib/repeats';
 import CategoryIcon from './CategoryIcon';
 import RepeatField from './RepeatField';
 
@@ -80,6 +81,9 @@ export default function ItemSheet({ target, onClose, onMakeEvent }: Props) {
     const [duration, setDuration] = useState(item?.duration_minutes ?? null);
     const [routine, setRoutine] = useState<Routine | null>(item?.routine ?? null);
     const [rule, setRule] = useState(item?.recurrence_rule ?? null);
+    const [repeatsEvery, setRepeatsEvery] = useState<RepeatsEvery | null>(
+        item?.repeats_every ?? null,
+    );
     const [notes, setNotes] = useState(item?.notes ?? '');
     const [starred, setStarred] = useState(item?.starred ?? false);
     const [assignee, setAssignee] = useState<number | null | undefined>(item?.assignee_user_id);
@@ -139,6 +143,7 @@ export default function ItemSheet({ target, onClose, onMakeEvent }: Props) {
         starred,
         routine: isDay ? routine : null,
         recurrence_rule: isDay ? rule : null,
+        ...(!isDay && (item || repeatsEvery) && { repeats_every: repeatsEvery }),
         notes: notes.trim() || null,
         assignee_user_id: selectedAssignee,
     });
@@ -197,7 +202,9 @@ export default function ItemSheet({ target, onClose, onMakeEvent }: Props) {
         // Send only what changed, so an untouched field can't overwrite anything.
         const all = values();
         const changes = Object.fromEntries(
-            Object.entries(all).filter(([key, value]) => item[key as keyof Item] !== value),
+            Object.entries(all).filter(
+                ([key, value]) => (item[key as keyof Item] ?? null) !== (value ?? null),
+            ),
         ) as ItemChanges;
 
         if (Object.keys(changes).length === 0) {
@@ -397,6 +404,31 @@ export default function ItemSheet({ target, onClose, onMakeEvent }: Props) {
                                         </select>
                                     </div>
                                 )}
+                            </div>
+                        )}
+
+                        {repeatChoices(period.scope).length > 0 && (
+                            <div className="mb-3">
+                                <label className="field-label" htmlFor="item-sheet-repeats">
+                                    Repeats
+                                </label>
+                                <select
+                                    id="item-sheet-repeats"
+                                    className="field-input"
+                                    value={repeatsEvery ?? ''}
+                                    onChange={(event) =>
+                                        setRepeatsEvery(
+                                            (event.target.value || null) as RepeatsEvery | null,
+                                        )
+                                    }
+                                >
+                                    <option value="">Once</option>
+                                    {repeatChoices(period.scope).map((every) => (
+                                        <option key={every} value={every}>
+                                            {repeatName(every)}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                         )}
 
