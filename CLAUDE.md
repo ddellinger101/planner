@@ -197,7 +197,8 @@ add a theme, add it to `THEMES` in `theme.ts` and `User::THEMES`, and add a
   tasks stop counting. It is re-checked when a linked task changes, when rewards are listed or
   edited, and nightly. Earned, expired and claimed are final, except that giving an expired
   reward a later deadline reopens it. A reward can be saved with no tasks to assign later: until
-  then its deadline is null, and it can't be earned or expire.
+  then its deadline is null, and it can't be earned or expire. It can be linked to goals of any period as
+  well as tasks; until a deadline is picked, the sheet offers the end of the longest period chosen.
 - The weight chart is hand-drawn SVG (`WeightChart.tsx`), sized to its container. Its line
   color is the `--chart-line` token, which was checked with the dataviz palette validator on
   both themes; re-run it if the color changes. Goals are drawn as neutral levels, not series.

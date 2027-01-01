@@ -501,6 +501,13 @@
     }
 }
 
+// Too many choices for one line on a phone: they run onto a second one.
+.segmented.is-wrapping {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    border-radius: 1.3rem;
+}
+
 // Empty states, sheets and forms ---------------------------------------------
 
 .empty-state {

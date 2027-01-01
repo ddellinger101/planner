@@ -41,6 +41,18 @@ it('is earned when the last linked task is finished before the deadline', functi
         ->and($reward->earned_at->toDateTimeString())->toBe('2027-01-06 15:00:00');
 });
 
+it('is earned by finishing a goal for the quarter or the year', function (string $scope, string $key) {
+    $goal = Item::factory()->ownedBy($this->user)->create(['scope' => $scope, 'period_key' => $key, 'due_date' => null]);
+    $id = $this->postJson('/api/rewards', [
+        'title' => 'Weekend away', 'deadline' => '2027-12-31', 'item_ids' => [$goal->id],
+    ])->assertCreated()->json('id');
+
+    $this->travelTo('2027-03-20 15:00:00');
+    finish($goal);
+
+    expect(Reward::find($id)->status->value)->toBe('earned');
+})->with([['quarter', '2027-Q1'], ['year', '2027']]);
+
 it('stays earned if a task is reopened afterwards', function () {
     [$reward, $items] = rewardWith(1);
     finish($items[0]);

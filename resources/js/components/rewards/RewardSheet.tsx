@@ -2,12 +2,12 @@ import { useRoutines } from '@/lib/useRoutines';
 import { useQuery } from '@tanstack/react-query';
 import { Star, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { useItems, type Item } from '@/api/items';
+import { useItems, useItemsIn, type Item } from '@/api/items';
 import { useItemsBetween } from '@/api/planning';
 import { useDeleteReward, useSaveReward, type Reward } from '@/api/rewards';
 import { fetchCategories } from '@/api/session';
 import { useSession } from '@/context/SessionContext';
-import { periodFromDate, type Period } from '@/lib/period';
+import { childPeriods, parsePeriod, periodFromDate, type Period } from '@/lib/period';
 import { periodShortName } from '@/lib/periodLabels';
 import { useToday } from '@/lib/useCurrentPeriod';
 
@@ -20,9 +20,17 @@ const SOURCES = [
     { key: 'week-tasks', label: 'Week’s tasks' },
     { key: 'today', label: 'Today' },
     { key: 'month-goals', label: 'Month’s goals' },
+    { key: 'quarter-goals', label: 'Quarterly goals' },
+    { key: 'year-goals', label: 'Year’s goals' },
 ] as const;
 
 type SourceKey = (typeof SOURCES)[number]['key'] | 'big3-period';
+
+/** The list that holds an item: where editing its reward starts. */
+const sourceOf = (item?: Item): SourceKey =>
+    item?.scope === 'month' || item?.scope === 'quarter' || item?.scope === 'year'
+        ? `${item.scope}-goals`
+        : 'week-goals';
 
 /** The date a UTC deadline falls on for someone in the given timezone. */
 const deadlineDate = (deadline: string, timeZone: string) =>
@@ -46,6 +54,7 @@ export default function RewardSheet({
     const today = useToday();
     const week = periodFromDate('week', today);
     const month = periodFromDate('month', today);
+    const year = periodFromDate('year', today);
     const reward = target.kind === 'edit' ? target.reward : null;
     const save = useSaveReward();
     const remove = useDeleteReward();
@@ -56,6 +65,9 @@ export default function RewardSheet({
     const weekTasks = useItemsBetween(week.start, week.end, null);
     const todayTasks = useItems({ periodKey: today, person: null });
     const monthGoals = useItems({ periodKey: month.key, person: null });
+    // This quarter and the rest of the year's, since goals are planned into all of them.
+    const quarterGoals = useItemsIn(childPeriods(year).filter((quarter) => quarter.end >= today));
+    const yearGoals = useItems({ periodKey: year.key, person: null });
     // A plan is usually for a later period, which none of the lists below reach.
     const big3Of = target.kind === 'create' ? target.big3Of : undefined;
     const big3Goals = useItems({ periodKey: (big3Of ?? week).key, person: null });
@@ -63,13 +75,16 @@ export default function RewardSheet({
 
     const [title, setTitle] = useState(reward?.title ?? '');
     const [description, setDescription] = useState(reward?.description ?? '');
-    const [deadline, setDeadline] = useState(
-        reward?.deadline ? deadlineDate(reward.deadline, user.timezone) : (big3Of ?? week).end,
+    // null until one is picked: it then follows what is chosen, below.
+    const [pickedDeadline, setDeadline] = useState(
+        reward?.deadline ? deadlineDate(reward.deadline, user.timezone) : null,
     );
     const [beneficiary, setBeneficiary] = useState<number | null>(
         reward?.beneficiary_user_id ?? null,
     );
-    const [source, setSource] = useState<SourceKey>(planned ? 'big3-period' : 'week-goals');
+    const [source, setSource] = useState<SourceKey>(
+        planned ? 'big3-period' : sourceOf(reward?.items.find((item) => item.status === 'open')),
+    );
     const [search, setSearch] = useState('');
     // Chosen tasks by id, kept across the lists so switching list loses nothing.
     const [chosen, setChosen] = useState<Map<number, Item> | null>(
@@ -84,12 +99,21 @@ export default function RewardSheet({
     // "Create a reward for the Big 3" starts with them chosen, once they have loaded.
     const selected = chosen ?? new Map((big3Of ? big3 : []).map((item) => [item.id, item]));
 
+    // Long enough for the longest goal chosen: a yearly one has until December 31.
+    const deadline =
+        pickedDeadline ??
+        [...selected.values()]
+            .map((item) => parsePeriod(item.period_key)?.end ?? '')
+            .reduce((latest, end) => (end > latest ? end : latest), (big3Of ?? week).end);
+
     const lists: Record<SourceKey, Item[] | undefined> = {
         'big3-period': big3Goals.data,
         'week-goals': weekGoals.data,
         'week-tasks': weekTasks.data,
         today: todayTasks.data,
         'month-goals': monthGoals.data,
+        'quarter-goals': quarterGoals,
+        'year-goals': yearGoals.data,
     };
     const needle = search.trim().toLowerCase();
     const options = (lists[source] ?? []).filter(
@@ -233,7 +257,7 @@ export default function RewardSheet({
                     Tasks to finish ({selected.size} chosen)
                 </span>
                 <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
-                    <div className="segmented" role="group" aria-label="Choose from">
+                    <div className="segmented is-wrapping" role="group" aria-label="Choose from">
                         {[
                             ...(planned
                                 ? [
@@ -297,6 +321,11 @@ export default function RewardSheet({
                                     />
                                     <span className="month-day-dot is-done" aria-hidden="true" />
                                     {item.title}
+                                    {source === 'quarter-goals' && (
+                                        <span className="text-soft small ms-auto">
+                                            {periodShortName(parsePeriod(item.period_key)!)}
+                                        </span>
+                                    )}
                                 </label>
                             </li>
                         ))}

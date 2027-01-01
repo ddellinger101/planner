@@ -387,6 +387,60 @@ describe('rewards', () => {
         expect(dialog.getByText('Tasks to finish (1 chosen)')).toBeInTheDocument();
     });
 
+    it('rewards quarterly and yearly goals, due when the longest one chosen ends', async () => {
+        // The app reads the real date, so the goals are in whatever year that is.
+        const year = new Date().getFullYear();
+        const goal = (id: number, title: string, scope: 'year' | 'quarter', period_key: string) =>
+            makeItem({ id, title, scope, period_key, due_date: null });
+        const goals = [
+            goal(31, 'Read 24 books', 'year', `${year}`),
+            goal(32, 'Paint the fence', 'quarter', `${year}-Q4`),
+        ];
+        let saved: Reward[] = [];
+        const { calls } = mockApi({
+            ...signedIn(),
+            'GET /api/rewards': () => ({ body: saved }),
+            'GET /api/items': ({ url }: { url: URL }) => ({
+                body: goals.filter(
+                    (item) => item.period_key === url.searchParams.get('period_key'),
+                ),
+            }),
+            'POST /api/rewards': ({ body }) => {
+                saved = [reward({ ...(body as object), items: [goals[0]] })];
+
+                return { status: 201, body: saved[0] };
+            },
+        });
+
+        renderApp('/rewards');
+        await userEvent.click(await screen.findByRole('button', { name: 'Add a reward' }));
+        let dialog = within(screen.getByRole('dialog', { name: 'New reward' }));
+        await userEvent.type(dialog.getByLabelText('The reward'), 'Weekend away');
+
+        // Each quarterly goal says which quarter it is in.
+        await userEvent.click(dialog.getByRole('button', { name: 'Quarterly goals' }));
+        expect(
+            await dialog.findByRole('checkbox', { name: /Paint the fence.*Quarter 4/ }),
+        ).toBeVisible();
+
+        await userEvent.click(dialog.getByRole('button', { name: 'Year’s goals' }));
+        await userEvent.click(await dialog.findByRole('checkbox', { name: 'Read 24 books' }));
+        expect(dialog.getByLabelText('Earn it by the end of')).toHaveValue(`${year}-12-31`);
+        await userEvent.click(dialog.getByRole('button', { name: 'Create reward' }));
+
+        await waitFor(() =>
+            expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+                deadline: `${year}-12-31`,
+                item_ids: [31],
+            }),
+        );
+
+        // Editing it opens on the list its goal is in.
+        await userEvent.click(await screen.findByRole('button', { name: 'Edit Weekend away' }));
+        dialog = within(screen.getByRole('dialog', { name: 'Edit reward' }));
+        expect(await dialog.findByRole('checkbox', { name: 'Read 24 books' })).toBeChecked();
+    });
+
     it('edits a reward with its tasks and deadline filled in, and can delete it', async () => {
         const existing = reward({ deadline: '2027-01-11T04:59:59Z' });
         const { calls } = mockApi({
