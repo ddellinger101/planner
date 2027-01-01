@@ -97,8 +97,8 @@ export default function RewardsPage() {
 
                 {rewards.isSuccess && all.length === 0 && (
                     <EmptyState icon={Gift} title="Something to look forward to">
-                        Name a reward, then assign it to a task or a few, now or later. Finish them
-                        all in time and it’s yours.
+                        Name a reward, then assign it to a few tasks, or a goal for the quarter or
+                        year, now or later. Finish them all in time and it’s yours.
                     </EmptyState>
                 )}
 
