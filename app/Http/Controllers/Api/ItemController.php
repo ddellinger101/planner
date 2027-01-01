@@ -8,18 +8,20 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Item;
 use App\Rules\PeriodKey;
+use App\Services\GoalRepeater;
 use App\Services\RecurrenceService;
 use App\Support\Period;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ItemController extends Controller
 {
-    public function __construct(private RecurrenceService $recurrence) {}
+    public function __construct(private RecurrenceService $recurrence, private GoalRepeater $repeater) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -53,6 +55,8 @@ class ItemController extends Controller
             // One row per repeating task: the occurrence that holds its rule.
             ->when($filters['series'] ?? false, fn ($q) => $q->whereNotNull('recurrence_rule')->whereNull('recurrence_parent_id'))
             ->tap(fn ($q) => $this->forPerson($q, $request, $filters))
+            // How a goal that repeats is coming along: "3 of 12".
+            ->when($filters['period_key'] ?? null, fn ($q) => $q->withCount(Item::copyCounts()))
             ->orderByDesc('starred')
             ->orderBy('sort')
             ->orderBy('id')
@@ -139,7 +143,11 @@ class ItemController extends Controller
             $existing = Item::sameGoalIn($period->key(), $data['title'], $data['assignee_user_id']);
 
             if ($existing) {
-                return response()->json($existing->absorb($data)->refresh());
+                $before = $existing->getAttributes();
+                $existing->absorb($data);
+                $this->repeater->follow($existing, $before, $request->user());
+
+                return response()->json($existing->refresh());
             }
         }
 
@@ -149,6 +157,8 @@ class ItemController extends Controller
             $this->recurrence->start($item, $request->user());
         }
 
+        $this->repeater->lay($item, $request->user());
+
         return response()->json($item->refresh(), 201);
     }
 
@@ -156,19 +166,34 @@ class ItemController extends Controller
     {
         $this->hideOthersRoutine($request, $item);
 
-        return response()->json($item);
+        return response()->json($item->loadCount(Item::copyCounts()));
     }
 
     public function update(Request $request, Item $item): JsonResponse
     {
         $this->hideOthersRoutine($request, $item);
 
-        $item = $this->recurrence->update(
-            $item,
-            $this->validated($request, $item),
-            $this->applyTo($request),
-            $request->user(),
-        );
+        $data = $this->validated($request, $item);
+
+        // A goal belongs in a period once, so it can't be moved in next to itself.
+        if (($data['period_key'] ?? $item->period_key) !== $item->period_key && $item->scope !== Scope::Day) {
+            $existing = Item::sameGoalIn($data['period_key'], $item->title, $item->assignee_user_id);
+
+            abort_if($existing !== null, 409, 'This goal is already in that period.');
+        }
+
+        $applyTo = $this->applyTo($request);
+        $before = $item->getAttributes();
+
+        $item = DB::transaction(function () use ($item, $data, $applyTo, $before, $request) {
+            $item = $this->recurrence->update($item, $data, $applyTo, $request->user());
+
+            if ($item->scope !== Scope::Day) {
+                $this->repeater->follow($item, $before, $request->user());
+            }
+
+            return $item;
+        });
 
         return response()->json($item->refresh());
     }
@@ -177,6 +202,7 @@ class ItemController extends Controller
     {
         $this->hideOthersRoutine($request, $item);
 
+        $this->repeater->clear($item, $item->repeats_every, $request->user());
         $this->recurrence->delete($item, $this->applyTo($request));
 
         return response()->noContent();
@@ -260,6 +286,7 @@ class ItemController extends Controller
                     }
                 },
             ],
+            'repeats_every' => ['nullable', Rule::in(['quarter', 'month', 'week'])],
             'sort' => ['integer', 'min:0'],
             'assignee_user_id' => [
                 'nullable', 'integer',
@@ -291,6 +318,8 @@ class ItemController extends Controller
                 'recurrence_rule' => 'Only day tasks can repeat.',
             ]);
         }
+
+        GoalRepeater::validate($period->scope, $data['repeats_every'] ?? null);
 
         // A day item is always due on its own day.
         if ($period->scope === Scope::Day) {

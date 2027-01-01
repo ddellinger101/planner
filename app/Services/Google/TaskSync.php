@@ -264,7 +264,7 @@ class TaskSync
             'title' => $remote['title'],
             'notes' => $remote['notes'],
             'starred' => $remote['starred'],
-            'due_time' => $remote['due_time'],
+            'due_time' => $item->scope === Scope::Day ? $remote['due_time'] : null,
             // A dropped task that Google still shows open stays dropped until
             // it is finished or reopened there.
             'status' => $remote['done'] ? ItemStatus::Done : ($item->status === ItemStatus::Done ? ItemStatus::Open : $item->status),
@@ -276,8 +276,9 @@ class TaskSync
             'sync_error' => null,
         ]);
 
-        // A task whose date was cleared in Google keeps its day in the planner.
-        if ($remote['due_date'] !== null) {
+        // A task whose date was cleared in Google keeps its day in the planner, and a goal keeps
+        // its period: a date given to it in Google doesn't make it a day task.
+        if ($remote['due_date'] !== null && $item->scope === Scope::Day) {
             $item->forceFill(['period_key' => $remote['due_date'], 'due_date' => $remote['due_date']]);
         }
 
@@ -302,7 +303,10 @@ class TaskSync
 
         return Item::withTrashed()->withoutGlobalScope('household')
             ->where('household_id', $account->user->household_id)
-            ->where('scope', Scope::Day)
+            ->where(fn (Builder $q) => $q
+                ->where('scope', Scope::Day)
+                // A goal that began as an undated Google task, deleted here.
+                ->orWhere(fn (Builder $q) => $q->whereNotNull('deleted_at')->whereNotNull('google_task_id')))
             ->where(fn (Builder $q) => $q
                 ->where('assignee_user_id', $account->user_id)
                 ->orWhere(fn (Builder $q) => $q->whereNull('assignee_user_id')->where('created_by', $account->user_id)))
@@ -327,7 +331,7 @@ class TaskSync
     {
         $account ??= self::accountFor($item);
 
-        if ($account === null || ! $account->canSyncTasks() || $item->scope !== Scope::Day) {
+        if ($account === null || ! $account->canSyncTasks() || ($item->scope !== Scope::Day && ! $item->trashed())) {
             return;
         }
 

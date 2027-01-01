@@ -301,6 +301,12 @@ The same stepper, at `/plan/<period key>`. A day plans itself ("Plan My Day"); a
 | Quarter | Capture, Review, Pull (year), Big 3, Place (months), Done |
 | Year | Capture, Review, Goals, Big 3, Place (quarters), Done |
 
+Planning works its way down. In Capture, a Brain Dump item is given a quarter of the year, a month of the quarter or a week of the month, not a date; "decide later" leaves it on the period itself for the Place step. In Place, and afterwards on the Year, Quarter and Month views, goals can be dragged (or moved from a menu) between those smaller periods. Days come in with the week's plan.
+
+A goal can repeat: every quarter or month of a year, every month or week of a quarter, every week of a month. Each of those periods gets its own copy to check off, and the larger goal shows how many are done.
+
+"Start fresh" in Capture sends what came from the Brain Dump and is still open in the period back to the board, after showing the list.
+
 Placing a goal in a smaller period copies it there linked by `parent_item_id`, the same link the Pull step makes.
 
 A goal belongs in a period once. Adding, pulling, placing or carrying a goal into a period that already has that title (ignoring case and punctuation, and only for the same person or a shared goal) keeps the one that's there. A goal in other words can't be told apart for certain, so it only prompts: the Pull step and the rollover review note what looks like it, "Carry all" leaves it for a decision, and the Big 3 step offers to keep one wording of any goals that look alike. Day tasks are exempt, since a goal is often scheduled on several days.

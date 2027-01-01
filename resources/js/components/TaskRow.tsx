@@ -1,9 +1,10 @@
 import { CalendarClock, Clock, Repeat, Star, Trash2 } from 'lucide-react';
-import { useEffect, useState, type CSSProperties, type DragEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import type { Item, ItemChanges } from '@/api/items';
 import type { Member } from '@/api/session';
 import OwnerTag from './OwnerTag';
 import { formatTime } from '@/lib/periodLabels';
+import { repeatName } from '@/lib/repeats';
 import Burst from './Burst';
 
 /** The drag-and-drop payload type for a task being dragged to a new time or day. */
@@ -18,6 +19,10 @@ type Props = {
     onEdit?: () => void;
     /** Without it, there is no delete button on the row. */
     onDelete?: () => void;
+    /** Day tasks always drag; set this where a goal has somewhere to be dragged to. */
+    draggable?: boolean;
+    /** An extra control at the end of the row. */
+    action?: ReactNode;
     /** Leave out the star and badges, for tight spots like the timeline. */
     compact?: boolean;
     /**
@@ -81,6 +86,8 @@ export default function TaskRow({
     onChange,
     onEdit,
     onDelete,
+    draggable,
+    action,
     compact,
     color,
     className = '',
@@ -117,7 +124,7 @@ export default function TaskRow({
         <li
             className={`task-row${done ? ' is-done' : ''}${compact ? ' is-compact' : ''}${color ? ' cat' : ''} ${className}`.trim()}
             style={color ? ({ '--cat': color, ...style } as CSSProperties) : style}
-            draggable={item.scope === 'day'}
+            draggable={draggable || item.scope === 'day'}
             onDragStart={startDrag}
         >
             <button
@@ -178,6 +185,13 @@ export default function TaskRow({
                         <span className="visually-hidden">Repeats</span>
                     </span>
                 )}
+                {!compact && item.repeats_every && (
+                    <span className="task-badge">
+                        <Repeat aria-hidden="true" size={12} />
+                        {repeatName(item.repeats_every)}
+                        {!!item.copies_total && ` · ${item.copies_done} of ${item.copies_total}`}
+                    </span>
+                )}
                 <OwnerTag assignee={assignee} />
             </div>
 
@@ -191,6 +205,7 @@ export default function TaskRow({
                     <Trash2 aria-hidden="true" size={17} />
                 </button>
             )}
+            {action}
             {!compact && (
                 <button
                     type="button"

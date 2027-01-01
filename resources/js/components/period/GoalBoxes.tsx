@@ -41,6 +41,8 @@ export default function GoalBoxes({ period }: { period: Period }) {
                         )}
                         members={household.members}
                         noun="goal"
+                        // A week's goals are given their days while planning it.
+                        draggable={period.scope !== 'week'}
                         onAdd={(title) =>
                             createItem.mutate({
                                 title,

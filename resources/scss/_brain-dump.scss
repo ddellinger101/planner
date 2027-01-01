@@ -87,6 +87,22 @@
     }
 }
 
+.plan-within {
+    &.is-wide {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    button {
+        padding-block: 0.35rem;
+    }
+
+    small {
+        display: block;
+        font-weight: 600;
+        color: var(--ink-soft);
+    }
+}
+
 .plan-more {
     margin-top: 1rem;
 

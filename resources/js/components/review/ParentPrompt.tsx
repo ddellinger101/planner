@@ -25,7 +25,11 @@ export default function ParentPrompt({ child, onClose }: Props) {
         staleTime: 0,
     });
 
-    const relevant = parent.data?.status === 'open';
+    // A goal to meet every month isn't finished by one month's.
+    const moreToCome =
+        !!parent.data?.repeats_every &&
+        (parent.data.copies_done ?? 0) < (parent.data.copies_total ?? 0);
+    const relevant = parent.data?.status === 'open' && !moreToCome;
 
     useEffect(() => {
         const timer = window.setTimeout(onClose, 15_000);

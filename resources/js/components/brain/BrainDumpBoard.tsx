@@ -15,6 +15,7 @@ import {
     type BrainDumpBucket,
     type BrainDumpItem,
 } from '@/api/brainDump';
+import type { Period } from '@/lib/period';
 import { DumpEditSheet, PlanSheet } from './BrainDumpSheets';
 
 const DRAG_TYPE = 'application/x-planner-dump';
@@ -30,9 +31,10 @@ const LOOK: Record<BrainDumpBucket, { color: string; icon: LucideIcon }> = {
 /**
  * The Brain Dump: four boxes to empty your head into. An item stays in its
  * box until it is added to the plan, which gives it a day (or a week) and a
- * category and takes it off the board.
+ * category and takes it off the board. While a year, quarter or month is being
+ * planned (`planFor`), it is given a quarter, month or week of that instead.
  */
-export default function BrainDumpBoard() {
+export default function BrainDumpBoard({ planFor }: { planFor?: Period }) {
     const board = useBrainDump();
     const update = useUpdateBrainDump();
     const [planning, setPlanning] = useState<BrainDumpItem | null>(null);
@@ -137,7 +139,12 @@ export default function BrainDumpBoard() {
             </div>
 
             {planning && (
-                <PlanSheet key={planning.id} item={planning} onClose={() => setPlanning(null)} />
+                <PlanSheet
+                    key={planning.id}
+                    item={planning}
+                    within={planFor}
+                    onClose={() => setPlanning(null)}
+                />
             )}
             {editing && (
                 <DumpEditSheet key={editing.id} item={editing} onClose={() => setEditing(null)} />

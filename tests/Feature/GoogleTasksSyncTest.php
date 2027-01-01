@@ -247,6 +247,31 @@ describe('Google to planner', function () {
             ->and($this->google->writes)->toBe(['patch']);
     });
 
+    it('leaves a goal made from a Google task in its period when Google gives it a date', function () {
+        $list = $this->google->listId('Home');
+        $remote = $this->google->remoteAdd($list, ['title' => 'Fix the gate']);
+        poll();
+        $this->postJson('/api/brain-dump/'.BrainDumpItem::sole()->id.'/assign', ['period_key' => '2027-Q3'])->assertCreated();
+
+        $this->google->remoteEdit($list, $remote['id'], ['due' => '2027-01-09T00:00:00.000Z']);
+        poll();
+
+        expect(Item::sole())->period_key->toBe('2027-Q3')->due_date->toBeNull();
+    });
+
+    it('removes the Google task when its item goes back to the Brain Dump, from a day or a quarter', function (string $period) {
+        $this->google->remoteAdd($this->google->listId('Home'), ['title' => 'Fix the gate']);
+        poll();
+        $id = $this->postJson('/api/brain-dump/'.BrainDumpItem::sole()->id.'/assign', ['period_key' => $period])->json('id');
+
+        $this->postJson('/api/brain-dump/take-back', ['period_key' => '2027', 'item_ids' => [$id]])->assertOk();
+        poll();
+
+        expect($this->google->titles('Home'))->toBe([])
+            ->and(BrainDumpItem::sole())->assigned_item_id->toBeNull()->google_task_id->toBeNull()
+            ->and(Item::count())->toBe(0);
+    })->with(['2027-01-20', '2027-Q3']);
+
     it('removes a Brain Dump item that was finished or deleted in Google', function () {
         $list = $this->google->listId('Home');
         $done = $this->google->remoteAdd($list, ['title' => 'Done there']);

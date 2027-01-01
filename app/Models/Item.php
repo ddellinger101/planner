@@ -142,6 +142,19 @@ class Item extends Model
         return $this->hasMany(self::class, 'parent_item_id');
     }
 
+    /**
+     * For withCount(): the copies of a goal in smaller periods, and how many are done.
+     *
+     * @return array<string, \Closure>
+     */
+    public static function copyCounts(): array
+    {
+        return [
+            'children as copies_total' => fn ($q) => $q->where('status', '!=', ItemStatus::Dropped),
+            'children as copies_done' => fn ($q) => $q->where('status', ItemStatus::Done),
+        ];
+    }
+
     public function carriedFrom(): BelongsTo
     {
         return $this->belongsTo(self::class, 'carried_from_item_id');
@@ -178,12 +191,13 @@ class Item extends Model
      * Pick up what a goal brings when it turns out to be one already here,
      * rather than copying it in next to itself.
      *
-     * @param  array{parent_item_id?: int|null, carried_from_item_id?: int|null, starred?: bool, times_carried?: int}  $from
+     * @param  array{parent_item_id?: int|null, carried_from_item_id?: int|null, starred?: bool, times_carried?: int, repeats_every?: string|null}  $from
      */
     public function absorb(array $from): self
     {
         $this->parent_item_id ??= $from['parent_item_id'] ?? null;
         $this->carried_from_item_id ??= $from['carried_from_item_id'] ?? null;
+        $this->repeats_every = $from['repeats_every'] ?? $this->repeats_every;
         $this->starred = $this->starred || ($from['starred'] ?? false);
         $this->times_carried = max($this->times_carried ?? 0, $from['times_carried'] ?? 0);
         $this->save();

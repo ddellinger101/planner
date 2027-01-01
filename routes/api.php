@@ -83,6 +83,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('habits', HabitController::class)->except('show');
     Route::put('/habits/{habit}/checks/{date}', [HabitController::class, 'check']);
 
+    Route::get('/brain-dump/planned', [BrainDumpController::class, 'planned']);
+    Route::post('/brain-dump/take-back', [BrainDumpController::class, 'takeBack']);
     Route::apiResource('brain-dump', BrainDumpController::class)
         ->except('show')
         ->parameters(['brain-dump' => 'brainDumpItem']);

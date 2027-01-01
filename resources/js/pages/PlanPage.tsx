@@ -1,6 +1,6 @@
 import { useRoutines } from '@/lib/useRoutines';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Check, Gift, MapPinOff, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Gift, MapPinOff, Repeat, Star } from 'lucide-react';
 import {
     useEffect,
     useRef,
@@ -16,12 +16,15 @@ import { useCreateItem, useItems, useItemsIn, useUpdateItem, type Item } from '@
 import { useImportantDates, useItemsBetween } from '@/api/planning';
 import { fetchCategories } from '@/api/session';
 import BrainDumpBoard from '@/components/brain/BrainDumpBoard';
+import StartFresh from '@/components/brain/StartFresh';
 import EmptyState from '@/components/EmptyState';
 import PageHeader from '@/components/PageHeader';
 import { periodPath } from '@/components/PeriodNav';
 import GoalBoxes from '@/components/period/GoalBoxes';
 import GoalCheckup from '@/components/period/GoalCheckup';
 import ImportantDates from '@/components/period/ImportantDates';
+import PeriodBoard from '@/components/period/PeriodBoard';
+import { usePlacing } from '@/components/period/usePlacing';
 import MonthCalendar, { calendarDays } from '@/components/period/MonthCalendar';
 import { WeekMeals } from '@/components/period/WeekExtras';
 import WeekStrip from '@/components/period/WeekStrip';
@@ -59,6 +62,7 @@ import {
 import { habitFor } from '@/lib/goalChecks';
 import { isSameGoal, lookAlikeGroups, looksLikeSameGoal } from '@/lib/sameGoal';
 import { fallbackCategory } from '@/lib/categories';
+import { repeatChoices, repeatName, type RepeatsEvery } from '@/lib/repeats';
 import { useToday } from '@/lib/useCurrentPeriod';
 
 const BIG = 3;
@@ -254,14 +258,18 @@ const useCategories = () =>
 
 // Capture --------------------------------------------------------------------
 
-function Capture() {
+function Capture({ period }: StepProps) {
+    const child = noun(childScope(period));
+    // A week's plan is made of days; anything longer is worked down one step at a time.
+    const larger = period.scope !== 'week';
+
     return (
         <>
             <StepIntro title="Get it out of your head">
-                Write down everything on your mind. It waits on the Brain Dump until you give it a
-                day, which you can do right here.
+                {`Write down everything on your mind. It waits on the Brain Dump until you give it a ${child}, which you can do right here.`}
             </StepIntro>
-            <BrainDumpBoard />
+            {larger && <StartFresh period={period} />}
+            <BrainDumpBoard planFor={larger ? period : undefined} />
         </>
     );
 }
@@ -344,6 +352,9 @@ function SourceGoals({
                         const alike = pulled
                             ? undefined
                             : here.find((item) => looksLikeSameGoal(item, goal));
+                        // Every month of the year: its months have it already, so the quarter needn't.
+                        const furtherDown =
+                            !!goal.repeats_every && goal.repeats_every !== period.scope;
                         const habit = pulled ? undefined : habitFor(goal, habits);
 
                         return (
@@ -366,33 +377,40 @@ function SourceGoals({
                                         </span>
                                     )}
                                 </span>
-                                <button
-                                    type="button"
-                                    className="button-plain is-small"
-                                    aria-pressed={pulled}
-                                    disabled={pulled || createItem.isPending}
-                                    onClick={() =>
-                                        createItem.mutate({
-                                            title: goal.title,
-                                            category_id: goal.category_id,
-                                            scope: period.scope,
-                                            period_key: period.key,
-                                            parent_item_id: goal.id,
-                                            starred: goal.starred,
-                                            assignee_user_id: goal.assignee_user_id,
-                                        })
-                                    }
-                                >
-                                    {pulled ? (
-                                        <>
-                                            <Check aria-hidden="true" size={14} /> In {name}
-                                        </>
-                                    ) : alike || habit ? (
-                                        'Add anyway'
-                                    ) : (
-                                        `Add to ${name}`
-                                    )}
-                                </button>
+                                {furtherDown ? (
+                                    <span className="task-badge">
+                                        <Repeat aria-hidden="true" size={12} />{' '}
+                                        {repeatName(goal.repeats_every!)}
+                                    </span>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="button-plain is-small"
+                                        aria-pressed={pulled}
+                                        disabled={pulled || createItem.isPending}
+                                        onClick={() =>
+                                            createItem.mutate({
+                                                title: goal.title,
+                                                category_id: goal.category_id,
+                                                scope: period.scope,
+                                                period_key: period.key,
+                                                parent_item_id: goal.id,
+                                                starred: goal.starred,
+                                                assignee_user_id: goal.assignee_user_id,
+                                            })
+                                        }
+                                    >
+                                        {pulled ? (
+                                            <>
+                                                <Check aria-hidden="true" size={14} /> In {name}
+                                            </>
+                                        ) : alike || habit ? (
+                                            'Add anyway'
+                                        ) : (
+                                            `Add to ${name}`
+                                        )}
+                                    </button>
+                                )}
                             </li>
                         );
                     })}
@@ -632,134 +650,52 @@ function PlaceOnDays({ period: week }: StepProps) {
 function PlaceInPeriods({ period }: StepProps) {
     const categories = useCategories();
     const goals = useItems({ periodKey: period.key, person: null });
-    const children = childPeriods(period);
-    const placed = useItemsIn(children).filter((item) => item.status !== 'dropped');
-    const createItem = useCreateItem();
+    const { targets, placed, place } = usePlacing(period, null);
+    const updateItem = useUpdateItem();
     const open = (goals.data ?? []).filter((goal) => goal.status === 'open');
     const child = noun(childScope(period));
-    const colorOf = (goal: Item) =>
-        categories.find((category) => category.id === goal.category_id)?.color;
-
-    const placedIn = (goal: Item) =>
-        placed.filter((item) => item.parent_item_id === goal.id).map((item) => item.period_key);
-
-    /**
-     * Copy a goal into a smaller period, remembering which goal it serves. It
-     * belongs there once: a goal is worked on across periods, not twice in one.
-     */
-    const place = (goal: Item, key: string) => {
-        if (!placedIn(goal).includes(key)) {
-            createItem.mutate({
-                title: goal.title,
-                category_id: goal.category_id,
-                scope: childScope(period),
-                period_key: key,
-                parent_item_id: goal.id,
-                assignee_user_id: goal.assignee_user_id,
-            });
-        }
-    };
 
     return (
         <>
             <StepIntro title={`Give it a ${child}`}>
-                {`Decide which ${child} each goal gets worked on. Drag a goal onto a ${child}, or pick one from its menu. It will be there to plan when the ${child} comes.`}
+                {`Decide which ${child} each goal gets worked on. Drag a goal onto a ${child}, or pick one from its menu. What’s already in a ${child} can be dragged to another.`}
             </StepIntro>
             {goals.isSuccess && open.length === 0 ? (
-                <p className="text-soft">No open goals to place.</p>
+                <p className="text-soft">
+                    No goals waiting for a {child}. Move the ones below around until it looks right.
+                </p>
             ) : (
                 <ul className="review-list mb-3" aria-label="Goals to place">
                     {open.map((goal) => (
                         <PlaceRow
                             key={goal.id}
                             goal={goal}
-                            color={colorOf(goal)}
-                            options={children}
-                            placedIn={placedIn(goal)}
-                            onPlace={(key) => place(goal, key)}
+                            color={
+                                categories.find((category) => category.id === goal.category_id)
+                                    ?.color
+                            }
+                            options={targets}
+                            placedIn={placed
+                                .filter((item) => item.parent_item_id === goal.id)
+                                .map((item) => item.period_key)}
+                            onPlace={(key) =>
+                                place(
+                                    goal,
+                                    targets.find((target) => target.key === key)!,
+                                )
+                            }
+                            onRepeat={(every) =>
+                                updateItem.mutate({
+                                    id: goal.id,
+                                    changes: { repeats_every: every },
+                                })
+                            }
                         />
                     ))}
                 </ul>
             )}
-            <div className="row g-3">
-                {children.map((target) => (
-                    <div
-                        key={target.key}
-                        className={
-                            children.length === 3 ? 'col-12 col-md-4' : 'col-12 col-sm-6 col-xl-3'
-                        }
-                    >
-                        <PeriodDropCard
-                            period={target}
-                            items={placed.filter((item) => item.period_key === target.key)}
-                            colorOf={colorOf}
-                            onDropGoal={(id) => {
-                                const goal = open.find((candidate) => candidate.id === id);
-
-                                if (goal) {
-                                    place(goal, target.key);
-                                }
-                            }}
-                        />
-                    </div>
-                ))}
-            </div>
+            <PeriodBoard period={period} goals={open} person={null} />
         </>
-    );
-}
-
-function PeriodDropCard({
-    period,
-    items,
-    colorOf,
-    onDropGoal,
-}: {
-    period: Period;
-    items: Item[];
-    colorOf: (item: Item) => string | undefined;
-    onDropGoal: (id: number) => void;
-}) {
-    const [isTarget, setIsTarget] = useState(false);
-    const { title, subtitle } = periodLabel(period);
-
-    return (
-        <section
-            className={`planner-card place-period h-100${isTarget ? ' is-drop-target' : ''}`}
-            aria-label={title}
-            onDragOver={(event) => {
-                if (event.dataTransfer.types.includes(ITEM_DRAG_TYPE)) {
-                    event.preventDefault();
-                    setIsTarget(true);
-                }
-            }}
-            onDragLeave={() => setIsTarget(false)}
-            onDrop={(event) => {
-                event.preventDefault();
-                setIsTarget(false);
-                onDropGoal(Number(event.dataTransfer.getData(ITEM_DRAG_TYPE)));
-            }}
-        >
-            <h3 className="font-display h4 mb-0">
-                <Link to={periodPath(period)}>{title}</Link>
-            </h3>
-            {subtitle && <p className="text-soft small mb-2">{subtitle}</p>}
-            {items.length === 0 ? (
-                <p className="text-soft small mb-0">Nothing here yet.</p>
-            ) : (
-                <ul className="place-period-list">
-                    {items.map((item) => (
-                        <li
-                            key={item.id}
-                            className="cat"
-                            style={{ '--cat': colorOf(item) } as CSSProperties}
-                        >
-                            <span className="month-day-dot is-done" aria-hidden="true" />
-                            {item.title}
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
     );
 }
 
@@ -771,6 +707,8 @@ type PlaceRowProps = {
     /** The keys of the periods this goal is already in. */
     placedIn: string[];
     onPlace: (key: string) => void;
+    /** Repeat it in every smaller period instead, or stop. A week's goals don't. */
+    onRepeat?: (every: RepeatsEvery | null) => void;
 };
 
 /** "Tue" for a day; "Week 45", "November" or "Q1" for anything larger. */
@@ -779,8 +717,20 @@ const placeBadge = (period: Period) =>
         ? periodLabel(period).title.slice(0, 3)
         : periodLabel(period, true).title;
 
-function PlaceRow({ goal, color, options, placedIn, onPlace }: PlaceRowProps) {
+function PlaceRow({ goal, color, options, placedIn, onPlace, onRepeat }: PlaceRowProps) {
     const scope = options[0].scope;
+    const every = goal.repeats_every ?? null;
+    const repeats = onRepeat ? repeatChoices(goal.scope) : [];
+
+    const choose = (value: string) => {
+        const repeat = repeats.find((choice) => value === `every-${choice}`);
+
+        if (repeat || value === 'once') {
+            onRepeat?.(repeat ?? null);
+        } else if (value) {
+            onPlace(value);
+        }
+    };
 
     const startDrag = (event: DragEvent) => {
         event.dataTransfer.setData(ITEM_DRAG_TYPE, String(goal.id));
@@ -797,7 +747,12 @@ function PlaceRow({ goal, color, options, placedIn, onPlace }: PlaceRowProps) {
             <span className="review-title">
                 <span className="month-day-dot is-done" aria-hidden="true" />
                 {goal.title}
-                {placedIn.length > 0 && (
+                {every && (
+                    <span className="task-badge">
+                        <Repeat aria-hidden="true" size={12} /> {repeatName(every)}
+                    </span>
+                )}
+                {every !== scope && placedIn.length > 0 && (
                     <span className="task-badge">
                         {[...placedIn]
                             .sort()
@@ -810,7 +765,7 @@ function PlaceRow({ goal, color, options, placedIn, onPlace }: PlaceRowProps) {
                 className="field-input place-select"
                 aria-label={`${SCOPE_NAMES[scope]} for ${goal.title}`}
                 value=""
-                onChange={(event) => event.target.value && onPlace(event.target.value)}
+                onChange={(event) => choose(event.target.value)}
             >
                 <option value="">Add to a {noun(scope)}…</option>
                 {options.map((option) => (
@@ -818,6 +773,14 @@ function PlaceRow({ goal, color, options, placedIn, onPlace }: PlaceRowProps) {
                         {periodName(option)}
                     </option>
                 ))}
+                {repeats
+                    .filter((choice) => choice !== every)
+                    .map((choice) => (
+                        <option key={choice} value={`every-${choice}`}>
+                            {repeatName(choice)}
+                        </option>
+                    ))}
+                {every && <option value="once">Stop repeating</option>}
             </select>
         </li>
     );
@@ -921,7 +884,7 @@ function Done({ period }: StepProps) {
                 {period.scope === 'week' ? (
                     <TasksPlanned week={period} />
                 ) : (
-                    <GoalsPlaced period={period} goals={active} />
+                    <GoalsPlaced period={period} />
                 )}
             </dl>
             {big.length > 0 && (
@@ -965,15 +928,14 @@ function TasksPlanned({ week }: { week: Period }) {
     );
 }
 
-function GoalsPlaced({ period, goals }: { period: Period; goals: Item[] }) {
+/** Goals in the periods inside this one, pulled from it or put straight there. */
+function GoalsPlaced({ period }: { period: Period }) {
     const placed = useItemsIn(childPeriods(period)).filter((item) => item.status !== 'dropped');
 
     return (
         <div>
-            <dt>Given a {noun(childScope(period))}</dt>
-            <dd>
-                {goals.filter((goal) => placed.some((i) => i.parent_item_id === goal.id)).length}
-            </dd>
+            <dt>In its {noun(childScope(period))}s</dt>
+            <dd>{placed.length}</dd>
         </div>
     );
 }

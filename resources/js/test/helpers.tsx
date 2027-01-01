@@ -164,6 +164,7 @@ export const signedIn = (items: Item[] = []): Record<string, Handler> => ({
             pull_ups_by: '2027-12-31',
         },
     },
+    'GET /api/brain-dump/planned': { body: [] },
     'GET /api/brain-dump': { body: { items: [], assigned_this_week: 0 } },
 });
 
